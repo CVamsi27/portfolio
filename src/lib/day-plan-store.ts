@@ -14,10 +14,6 @@ export function useDayPlan() {
     {},
     { accountScoped: true, records: true },
   );
-  // Signed-in rollout stays gated until migration 0009 and cloud QA are verified.
-  const enabled = planningCanEdit(
-    isSupabaseConfigured(),
-    process.env.NEXT_PUBLIC_DAILY_PLAN_ENABLED,
-  );
+  const enabled = process.env.NEXT_PUBLIC_DAILY_PLAN_ENABLED !== "false";
   return { blocks, days, enabled };
 }

@@ -6,6 +6,7 @@ import {
   isMachineEndpoint,
   isPersonalHost,
   isPublicPersonalPath,
+  isPublicPortfolioHost,
 } from "./lib/personal-access.ts";
 import { createRequestAuth } from "./lib/supabase/request.ts";
 
@@ -43,6 +44,19 @@ export default async function proxy(req: NextRequest) {
   if (isTrackerSurface) requestHeaders.set("x-product-surface", "tracker");
 
   const isApi = url.pathname.startsWith("/api/");
+  if (isMachineEndpoint(url.pathname) && isPublicPortfolioHost(host)) {
+    return NextResponse.json(
+      { error: "Not found." },
+      {
+        status: 404,
+        headers: {
+          "Cache-Control": "private, no-store, max-age=0",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      },
+    );
+  }
   const protectedApi =
     isApi &&
     url.pathname !== "/api/contact" &&
@@ -106,11 +120,18 @@ export default async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // Static image/font/document assets are app-agnostic — serve from any host
-  // without the portfolio redirect and without a product-surface header.
+  // Static image/font/document assets are app-agnostic on public hosts,
+  // EXCEPT private personal imagery, NOVA icons, companion downloads, and service worker scripts.
+  const isPersonalAsset =
+    url.pathname.startsWith("/images/motivation/") ||
+    url.pathname.startsWith("/downloads/") ||
+    url.pathname === "/icons/nova.svg" ||
+    /^\/icons\/icon-\d+(?:-maskable)?\.png$/i.test(url.pathname);
   const isStaticAsset =
-    url.pathname.startsWith("/icons/") ||
-    /\.(?:svg|png|jpg|jpeg|gif|webp|pdf|ico)$/i.test(url.pathname);
+    (!isPersonalAsset || isLocal) &&
+    (url.pathname.startsWith("/icons/") ||
+      url.pathname.startsWith("/downloads/") ||
+      /\.(?:svg|png|jpg|jpeg|gif|webp|pdf|ico)$/i.test(url.pathname));
 
   // SEO documents (sitemap, robots) are static metadata — serve from any host
   // without the portfolio redirect.
@@ -121,14 +142,15 @@ export default async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // PWA manifest and service worker: forward the tracker surface header so the
-  // manifest route can serve the correct NOVA payload on local and personal hosts.
-  const isPwaAsset =
-    url.pathname === "/manifest.webmanifest" || url.pathname === "/sw.js";
-  if (isPwaAsset) {
+  // PWA manifest: serve tailored metadata by host. Service worker stays
+  // scoped away from the public portfolio host.
+  if (url.pathname === "/manifest.webmanifest") {
     return isTrackerSurface
       ? NextResponse.next({ request: { headers: requestHeaders } })
       : NextResponse.next();
+  }
+  if (url.pathname === "/sw.js" && (isTrackerSurface || isLocal)) {
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   if (

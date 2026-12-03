@@ -3,12 +3,19 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
+  Activity,
   BookOpen,
   Briefcase,
   Clock,
   Footprints,
   ArrowUpRight,
+  Target,
+  Utensils,
 } from "lucide-react";
+import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
+import { metricFor } from "@/lib/user-prefs";
+import { milestonesFor } from "@/lib/trackers";
 import { shiftDay, validDay } from "@/lib/day-plan";
 import { usePersonalProgress } from "@/lib/use-personal-progress";
 import { useCareerWorkflow } from "@/lib/career-workflow-store";
@@ -34,18 +41,15 @@ import {
   type ProgressMetric,
 } from "@/lib/progress-presentation";
 
-const HEALTH_METRICS: ProgressMetric[] = [
-  "weight",
-  "energy",
-  "protein",
-  "exercise",
-  "sets",
-  "water",
-  "sleep",
-];
 const WORK_METRICS: ProgressMetric[] = [
   "focus",
   "study",
+  "tasks",
+  "goal",
+  "routine",
+];
+const NON_OWNER_WORK_METRICS: ProgressMetric[] = [
+  "focus",
   "tasks",
   "goal",
   "routine",
@@ -59,25 +63,29 @@ const LEGACY_METRICS: Record<string, ProgressMetric> = {
 };
 
 export default function ProgressDashboard() {
+  const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
   const params = useSearchParams();
   const hash =
     typeof window !== "undefined" ? window.location.hash.slice(1) : "";
   const initialMetric =
     LEGACY_METRICS[params.get("metric") || hash] ||
     params.get("metric") ||
-    "weight";
+    "focus";
   const [view, setView] = useState(
     params.get("view") === "reflection"
       ? "reflection"
-      : params.get("view") === "work" ||
-          WORK_METRICS.includes(initialMetric as ProgressMetric)
-        ? "work"
-        : "health",
+      : params.get("view") === "health"
+        ? "health"
+        : params.get("view") === "work" ||
+            WORK_METRICS.includes(initialMetric as ProgressMetric)
+          ? "work"
+          : "health",
   );
   const [metric, setMetric] = useState<ProgressMetric>(
     initialMetric in PROGRESS_METRICS
       ? (initialMetric as ProgressMetric)
-      : "weight",
+      : "focus",
   );
   const [range, setRange] = useState<7 | 30 | 90>(() => {
     const r = Number(params.get("range"));
@@ -95,22 +103,27 @@ export default function ProgressDashboard() {
     url.hash = "";
     window.history.replaceState(null, "", url);
   };
+  const availableWorkMetrics = isOwner ? WORK_METRICS : NON_OWNER_WORK_METRICS;
   const chosen =
     view === "reflection"
       ? "reflection"
-      : (view === "work" ? WORK_METRICS : HEALTH_METRICS).includes(metric)
+      : availableWorkMetrics.includes(metric)
         ? metric
-        : view === "work"
-          ? "focus"
-          : "weight";
+        : "focus";
 
-  const { data } = usePersonalProgress(range, through);
+  const { data, prefs, goal } = usePersonalProgress(range, through);
   const { data: heatData } = usePersonalProgress(84, through);
   const workflow = useCareerWorkflow();
   const health = useHealthConnectSummary(range, data.end);
   const { value: completedChapters } = useSyncedStorage<
     CompletedChapterRecord[]
   >("study:completed_chapters", []);
+  const stepGoal = prefs.stepGoal ?? 8000;
+  const calorieBudget = prefs.calorieBudget ?? 2000;
+  const goalMetric = metricFor(prefs);
+  const goalMilestones = milestonesFor(goal, prefs.goalCategory);
+  const goalMilestonesDone = goalMilestones.filter((m) => m.done).length;
+  const todayGoalVal = goal.metricByDay?.[data.end] ?? 0;
 
   const completedIdSet = useMemo(
     () => new Set((completedChapters ?? []).map((c) => c.chapterId)),
@@ -233,10 +246,12 @@ export default function ProgressDashboard() {
       careerByDay.set(act.date, (careerByDay.get(act.date) ?? 0) + 1);
     }
     const chaptersByDay = new Map<string, number>();
-    for (const ch of completedChapters ?? []) {
-      const dayKey = ch.completedAt?.slice(0, 10);
-      if (dayKey)
-        chaptersByDay.set(dayKey, (chaptersByDay.get(dayKey) ?? 0) + 1);
+    if (isOwner) {
+      for (const ch of completedChapters ?? []) {
+        const dayKey = ch.completedAt?.slice(0, 10);
+        if (dayKey)
+          chaptersByDay.set(dayKey, (chaptersByDay.get(dayKey) ?? 0) + 1);
+      }
     }
     return heatData.days.map((d) => {
       const careerN = careerByDay.get(d.date) ?? 0;
@@ -247,10 +262,12 @@ export default function ProgressDashboard() {
       return {
         date: d.date,
         count: total,
-        detail: `${careerN} career · ${studyN} chapters · ${d.focus ?? 0}m focus · ${taskN} tasks`,
+        detail: isOwner
+          ? `${careerN} career · ${studyN} chapters · ${d.focus ?? 0}m focus · ${taskN} tasks`
+          : `${d.focus ?? 0}m focus · ${taskN} tasks${careerN ? ` · ${careerN} career` : ""}`,
       };
     });
-  }, [heatData.days, allActivities, completedChapters]);
+  }, [heatData.days, allActivities, completedChapters, isOwner]);
 
   const stepsBars = useMemo(
     () =>
@@ -261,6 +278,28 @@ export default function ProgressDashboard() {
       })),
     [health.progress.steps],
   );
+
+  const calorieBars = useMemo(
+    () =>
+      health.progress.calories_consumed.map((pt) => ({
+        label: shortProgressDate(pt.date),
+        date: pt.date,
+        value: pt.value,
+      })),
+    [health.progress.calories_consumed],
+  );
+
+  const exerciseBars = useMemo(
+    () =>
+      health.progress.exercise.map((pt) => ({
+        label: shortProgressDate(pt.date),
+        date: pt.date,
+        value: pt.value,
+      })),
+    [health.progress.exercise],
+  );
+
+  const showCareerAnalytics = isOwner || allActivities.length > 0;
 
   const changeThrough = (date: string) => {
     if (!validDay(date)) return;
@@ -279,7 +318,11 @@ export default function ProgressDashboard() {
         compact
         eyebrow="Analytics & progress"
         title="Progress"
-        subtitle="Clear trends across hiring, deep study, consistency, and Google Health Connect."
+        subtitle={
+          isOwner
+            ? "Clear trends across hiring, deep study, consistency, and Google Health Connect."
+            : "Clear trends across your goals, focus, consistency, and Health Connect / Apple Health."
+        }
         context={
           <div className="flex flex-wrap items-center gap-2.5">
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -315,38 +358,78 @@ export default function ProgressDashboard() {
         aria-label="Key performance indicators"
         className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
       >
+        {showCareerAnalytics ? (
+          <MetricRingCard
+            label="Weekly applications"
+            value={`${review.applications}`}
+            sublabel={`${review.outreaches} outreach · ${review.interviews} interviews`}
+            progress={{ current: review.applications, target: 15, unit: "apps" }}
+            ring
+            tone="primary"
+            icon={<Briefcase className="h-4 w-4" />}
+            href="/roadmap?view=opportunities"
+          />
+        ) : (
+          <MetricRingCard
+            label={goalMetric.label}
+            value={`${todayGoalVal}/${goalMetric.target}`}
+            sublabel={`${goalMilestonesDone}/${goalMilestones.length} milestones complete`}
+            progress={{ current: todayGoalVal, target: goalMetric.target }}
+            ring
+            tone="primary"
+            icon={<Target className="h-4 w-4" />}
+            href="/goal"
+          />
+        )}
+        {isOwner ? (
+          <MetricRingCard
+            label="Study Bible essential"
+            value={`${essentialDone}/${essentialTotal}`}
+            sublabel={`${completedIdSet.size} total chapters mastered`}
+            progress={{ current: essentialDone, target: essentialTotal }}
+            ring
+            tone="emerald"
+            icon={<BookOpen className="h-4 w-4" />}
+            href="/roadmap?view=study"
+          />
+        ) : (
+          <MetricRingCard
+            label="Calories vs budget"
+            value={
+              health.summary.todayCaloriesConsumed !== null
+                ? `${Math.round(health.summary.todayCaloriesConsumed)} / ${calorieBudget}`
+                : `— / ${calorieBudget}`
+            }
+            sublabel="Synced from Health Connect / Apple Health"
+            progress={{
+              current: health.summary.todayCaloriesConsumed ?? 0,
+              target: calorieBudget,
+              unit: "kcal",
+            }}
+            ring
+            tone="amber"
+            icon={<Utensils className="h-4 w-4" />}
+            href="/health"
+          />
+        )}
         <MetricRingCard
-          label="Weekly applications"
-          value={`${review.applications}`}
-          sublabel={`${review.outreaches} outreach · ${review.interviews} interviews`}
-          progress={{ current: review.applications, target: 15, unit: "apps" }}
-          ring
-          tone="primary"
-          icon={<Briefcase className="h-4 w-4" />}
-          href="/roadmap?view=opportunities"
-        />
-        <MetricRingCard
-          label="Study Bible essential"
-          value={`${essentialDone}/${essentialTotal}`}
-          sublabel={`${completedIdSet.size} total chapters mastered`}
-          progress={{ current: essentialDone, target: essentialTotal }}
-          ring
-          tone="emerald"
-          icon={<BookOpen className="h-4 w-4" />}
-          href="/roadmap?view=study"
-        />
-        <MetricRingCard
-          label="Focus & study (7d)"
+          label="Focus (7d)"
           value={`${(weeklyFocusMinutes / 60).toFixed(1)}h`}
-          sublabel="Against 32h weekly capacity"
-          progress={{ current: weeklyFocusMinutes / 60, target: 32, unit: "hrs" }}
+          sublabel={
+            isOwner ? "Against 32h weekly capacity" : "Deep work & focus logged"
+          }
+          progress={{
+            current: weeklyFocusMinutes / 60,
+            target: isOwner ? 32 : 14,
+            unit: "hrs",
+          }}
           ring
           tone="violet"
           icon={<Clock className="h-4 w-4" />}
           href="/plan?view=focus"
         />
         <MetricRingCard
-          label="Google Health avg"
+          label="Health avg steps"
           value={
             health.summary.avgSteps !== null
               ? `${Math.round(health.summary.avgSteps).toLocaleString()}`
@@ -355,11 +438,11 @@ export default function ProgressDashboard() {
           sublabel={
             health.summary.avgSleepMinutes !== null
               ? `steps/d · ${(health.summary.avgSleepMinutes / 60).toFixed(1)}h avg sleep`
-              : "Connect Google Health on Health tab"
+              : "Connect Health on the Health tab"
           }
           progress={{
             current: health.summary.avgSteps ?? 0,
-            target: 8000,
+            target: stepGoal,
             unit: "steps",
           }}
           ring
@@ -384,32 +467,58 @@ export default function ProgressDashboard() {
               key={id}
               type="button"
               aria-pressed={view === id}
-              onClick={() =>
-                updateMetricView(
-                  id,
-                  id === "work" ? "focus" : "weight",
-                )
-              }
+              onClick={() => updateMetricView(id, id === "work" ? "focus" : chosen)}
             >
               {label}
             </button>
           ))}
         </nav>
 
-        <ProgressChart
-          metric={chosen}
-          endDate={through}
-          range={range}
-          onRangeChange={(days) => setRange(days)}
-          options={
-            view === "reflection"
-              ? undefined
-              : view === "work"
-                ? WORK_METRICS
-                : HEALTH_METRICS
-          }
-          onMetric={(next) => updateMetricView(view, next)}
-        />
+        {view === "health" ? (
+          <div className="space-y-4">
+            <div className="grid gap-5 lg:grid-cols-2">
+              <section className="min-w-0 rounded-2xl border border-border/70 bg-card/90 p-5">
+                <MultiSeriesBarChart
+                  title="Calories consumed vs budget"
+                  subtitle="Read-only Health Connect / Apple Health intake"
+                  data={calorieBars}
+                  unit="kcal"
+                  goal={calorieBudget}
+                  goalLabel={`${calorieBudget} kcal`}
+                  barColor="fill-amber-500"
+                  emptyCopy="Food calories synced from Health Connect or Apple Health chart here."
+                />
+              </section>
+              <section className="min-w-0 rounded-2xl border border-border/70 bg-card/90 p-5">
+                <MultiSeriesBarChart
+                  title="Exercise minutes"
+                  subtitle="Read-only synced workouts"
+                  data={exerciseBars}
+                  unit="min"
+                  goal={45}
+                  goalLabel="45m goal"
+                  barColor="fill-emerald-500"
+                  emptyCopy="Workout minutes synced from Health Connect or Apple Health chart here."
+                />
+              </section>
+            </div>
+            <details className="workspace-disclosure">
+              <summary>Imported health records &amp; sources</summary>
+              <ImportedHealthTrends from={data.first} to={data.end} />
+            </details>
+          </div>
+        ) : (
+          <ProgressChart
+            metric={chosen}
+            endDate={through}
+            range={range}
+            onRangeChange={(days) => setRange(days)}
+            options={
+              view === "reflection" ? undefined : availableWorkMetrics
+            }
+            onMetric={(next) => updateMetricView(view, next)}
+          />
+        )}
 
         {view === "reflection" && (
           <section className="rounded-2xl border border-border/70 bg-card/90 px-5 py-3.5">
@@ -426,69 +535,72 @@ export default function ProgressDashboard() {
             </div>
           </section>
         )}
-
-        {view === "health" && (
-          <details className="workspace-disclosure">
-            <summary>Imported health records & sources</summary>
-            <ImportedHealthTrends from={data.first} to={data.end} />
-          </details>
-        )}
       </div>
 
-      {/* Compact Career Outcomes Strip */}
-      <CareerOutcomesSummary date={data.end} />
+      {/* Compact Career Outcomes Strip (owner or career-active users) */}
+      {showCareerAnalytics && <CareerOutcomesSummary date={data.end} />}
 
       {/* Primary Analytics Bento Grid */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="min-w-0">
-          <HiringFunnelChart
-            stages={funnelStages}
-            title={`Hiring funnel (${data.first} → ${data.end})`}
-            subtitle="Recorded actual sends, outreach, conversations, and interviews"
-          />
+      {(showCareerAnalytics || isOwner) && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {showCareerAnalytics && (
+            <div className="min-w-0">
+              <HiringFunnelChart
+                stages={funnelStages}
+                title={`Hiring funnel (${data.first} → ${data.end})`}
+                subtitle="Recorded actual sends, outreach, conversations, and interviews"
+              />
+            </div>
+          )}
+          {isOwner && (
+            <div className="min-w-0">
+              <StudyStackBars completedIds={completedIdSet} essentialOnly />
+            </div>
+          )}
         </div>
-        <div className="min-w-0">
-          <StudyStackBars completedIds={completedIdSet} essentialOnly />
-        </div>
-      </div>
+      )}
 
       {/* Consistency Heatmap */}
       <ActivityHeatmap days={heatmapDays} />
 
-      {/* Deep Work + Google Health Trends Grid */}
+      {/* Deep Work + Health Trends Grid */}
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="min-w-0 rounded-2xl border border-border/70 bg-card/90 p-5">
           <MultiSeriesBarChart
-            title="Daily focus & study minutes"
+            title={isOwner ? "Daily focus & study minutes" : "Daily focus minutes"}
             subtitle={`${data.first} → ${data.end}`}
             data={focusBars}
             unit="min"
-            goal={360}
-            goalLabel="6h day"
-            legend={[
-              { label: "Deep focus", color: "#6366f1" },
-              { label: "Study Bible", color: "#10b981" },
-            ]}
-            emptyCopy="Start a focus session on Plan or master a study chapter to populate this chart."
+            goal={isOwner ? 360 : 120}
+            goalLabel={isOwner ? "6h day" : "2h day"}
+            legend={
+              isOwner
+                ? [
+                    { label: "Deep focus", color: "#6366f1" },
+                    { label: "Study Bible", color: "#10b981" },
+                  ]
+                : [{ label: "Deep focus", color: "#6366f1" }]
+            }
+            emptyCopy="Start a focus session on Plan to populate this chart."
           />
         </section>
 
         <section className="min-w-0 rounded-2xl border border-border/70 bg-card/90 p-5">
           <MultiSeriesBarChart
-            title="Google Health · Daily steps"
+            title="Synced Daily steps"
             subtitle="Auto-synced priority aggregate"
             data={stepsBars}
             unit="steps"
-            goal={8000}
-            goalLabel="8k goal"
+            goal={stepGoal}
+            goalLabel={`${(stepGoal / 1000).toFixed(1).replace(/\.0$/, "")}k goal`}
             barColor="fill-emerald-500"
-            emptyCopy="Pair your Android phone in Health → Google Health setup to see step trends."
+            emptyCopy="Pair your phone in Health → Health setup to see step trends."
             headerAction={
               <Link
                 href={`/health?view=connections&date=${data.end}`}
                 className="text-xs font-medium text-primary hover:underline"
               >
-                Connect Google Health →
+                Connect Health →
               </Link>
             }
           />
@@ -496,18 +608,18 @@ export default function ProgressDashboard() {
 
         <section className="min-w-0 rounded-2xl border border-border/70 bg-card/90 p-5 lg:col-span-2">
           <SmoothTrendChart
-            title="Google Health · Body weight trend"
+            title="Body weight trend"
             subtitle="Synced readings with 7-day moving average"
             points={health.progress.weight}
             unit="kg"
             stroke="#0ea5e9"
-            emptyCopy="Weight readings synced via Google Health Connect will chart automatically here."
+            emptyCopy="Weight readings synced via Health Connect or Apple Health will chart automatically here."
             headerAction={
               <Link
                 href={`/health?view=connections&date=${data.end}`}
                 className="text-xs font-medium text-primary hover:underline"
               >
-                Google Health setup →
+                Health setup →
               </Link>
             }
           />
@@ -519,7 +631,9 @@ export default function ProgressDashboard() {
         <div>
           <p className="text-sm font-semibold">Close the weekly feedback loop</p>
           <p className="text-xs text-muted-foreground">
-            Audit conversion rates, capture interview lessons, and pick Monday&apos;s #1 priority.
+            {isOwner
+              ? "Audit conversion rates, capture interview lessons, and pick Monday's #1 priority."
+              : "Review your week's highlights, adjust your timetable, and pick Monday's #1 priority."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

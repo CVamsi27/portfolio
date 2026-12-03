@@ -195,6 +195,8 @@ export function useHealthConnectSummary(
       todayExerciseMinutes: onDate(progress.exercise, endDate),
       todayExerciseSessions: progress.exerciseSessionsByDate[endDate] ?? [],
       todayActiveCalories: onDate(progress.active_calories, endDate),
+      todayCaloriesConsumed: onDate(progress.calories_consumed, endDate),
+      todayNutritionDetail: progress.nutritionByDate[endDate] ?? null,
       todayHydrationMl: onDate(progress.hydration, endDate),
       todayRestingHr: onDate(progress.resting_hr, endDate),
       latestWeight,
@@ -203,12 +205,14 @@ export function useHealthConnectSummary(
       avgSleepMinutes: avgOf(progress.sleep),
       avgExerciseMinutes: avgOf(progress.exercise),
       avgActiveCalories: avgOf(progress.active_calories),
+      avgCaloriesConsumed: avgOf(progress.calories_consumed),
       hasAnyData:
         progress.steps.some((p) => p.value !== null) ||
         progress.sleep.some((p) => p.value !== null) ||
         progress.weight.some((p) => p.value !== null) ||
         progress.exercise.some((p) => p.value !== null) ||
         progress.active_calories.some((p) => p.value !== null) ||
+        progress.calories_consumed.some((p) => p.value !== null) ||
         progress.hydration.some((p) => p.value !== null) ||
         progress.resting_hr.some((p) => p.value !== null),
     };

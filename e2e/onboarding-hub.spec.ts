@@ -26,7 +26,6 @@ test.describe("onboarding questionnaire", () => {
 
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByRole("button", { name: "Next", exact: true }).click();
-    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(
       page.getByText("Your goal is the starting point"),
     ).toBeVisible();
@@ -35,7 +34,7 @@ test.describe("onboarding questionnaire", () => {
     ).toHaveCount(0);
   });
 
-  test("walks goal → workout → fasting → motivation and persists prefs", async ({
+  test("walks goal → health targets → ready and persists prefs without manual workout or fasting steps", async ({
     page,
   }) => {
     // Fresh visitor — no prefs at all (do not use the standard seed).
@@ -53,24 +52,20 @@ test.describe("onboarding questionnaire", () => {
     await page.getByPlaceholder("Your name").fill("E2E Runner");
     await page.getByRole("button", { name: "Next", exact: true }).click();
 
-    // Step 1: goal — pick Financial, override metric target. Labels aren't
-    // programmatically associated; step 1 has inputs [title, metric, target].
+    // Step 1: goal — pick Financial, override metric target.
     await page.getByText("Financial", { exact: false }).first().click();
     await page.locator("input").nth(0).fill("Emergency fund");
     await page.locator("input").nth(2).fill("25");
     await page.getByRole("button", { name: "Next", exact: true }).click();
 
-    // Step 2: workout — pick Push / Pull / Legs and kg.
-    await page.getByRole("button", { name: "Push / Pull / Legs" }).click();
+    // Step 2: health targets — step goal, calorie budget, and kg (read-only Health Connect).
+    await page.getByLabel("Daily step goal", { exact: true }).fill("10000");
+    await page.getByLabel("Calorie budget (kcal)", { exact: true }).fill("2100");
     await page.getByRole("button", { name: "Kilograms (kg)" }).click();
+    await expect(page.getByRole("button", { name: "Push / Pull / Legs" })).toHaveCount(0);
     await page.getByRole("button", { name: "Next", exact: true }).click();
 
-    // Step 3: fasting — No disables the protocol picker.
-    await page.getByText("No", { exact: true }).click();
-    await expect(page.getByText("Preferred protocol")).not.toBeVisible();
-    await page.getByRole("button", { name: "Next", exact: true }).click();
-
-    // Final step confirms the chosen goal, then finishes.
+    // Step 3: confirms the chosen goal, then finishes.
     await expect(
       page.getByText("Your goal is the starting point"),
     ).toBeVisible();
@@ -87,8 +82,10 @@ test.describe("onboarding questionnaire", () => {
     expect(prefs.questionnaireDone).toBe(true);
     expect(prefs.name).toBe("E2E Runner");
     expect(prefs.goalCategory).toBe("financial");
-    expect(prefs.workoutSplit).toBe("push-pull-legs");
+    expect(prefs.stepGoal).toBe(10000);
+    expect(prefs.calorieBudget).toBe(2100);
     expect(prefs.fastingEnabled).toBe(false);
+    expect(prefs.weightUnit).toBe("kg");
     expect(prefs.motivationStyle).toBe("discipline");
     expect(prefs.dailyMetricTarget).toBe(25);
   });

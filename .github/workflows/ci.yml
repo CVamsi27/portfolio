@@ -75,6 +75,9 @@ jobs:
       - name: Personal access boundary tests
         run: pnpm test:personal-access
 
+      - name: NOVA companion, Health Connect, timetable and Web Push tests
+        run: pnpm test:nova
+
       - name: Sharing image, payload and repair unit tests
         run: pnpm test:share
 

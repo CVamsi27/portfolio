@@ -79,9 +79,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     metadataBase: new URL(isTracker ? PERSONAL_ORIGIN : PORTFOLIO_ORIGIN),
-    title: isTracker ? `${TRACKER_BRAND.name} | Personal Operating System` : PORTFOLIO_BRAND.title,
+    title: isTracker
+      ? `${TRACKER_BRAND.name} | Personal Operating System`
+      : PORTFOLIO_BRAND.title,
     description: brand.description,
     manifest: "/manifest.webmanifest",
+    ...(isTracker
+      ? {
+          robots: {
+            index: false,
+            follow: false,
+            nocache: true,
+            googleBot: { index: false, follow: false },
+          },
+        }
+      : {}),
     appleWebApp: {
       capable: true,
       title: isTracker ? TRACKER_BRAND.name : PORTFOLIO_BRAND.siteName,
@@ -220,22 +232,42 @@ export default async function RootLayout({
             Skip to main content
           </a>
           <main id="main-content" className="relative flex flex-col min-h-screen">
-            <PersonalAccessGate initialIsPersonal={personalHost}>
-              <Navbar initialIsTracker={trackerSurface} />
-              <PersonalAccessGate allowLogin={false} initialIsPersonal={personalHost}>
-                <Suspense fallback={null}>
-                  <DistractionInterceptor />
-                </Suspense>
-              </PersonalAccessGate>
-              <div className="flex-1">{children}</div>
-              <Toaster />
-              <PersonalAccessGate allowLogin={false} initialIsPersonal={personalHost}>
-                {trackerSurface ? <ReminderNudges /> : null}
-              </PersonalAccessGate>
-              <ScrollToTop isPortfolio={!trackerSurface} />
-              <Footer initialIsTracker={trackerSurface} />
-            </PersonalAccessGate>
-            <PWARegister />
+            {personalHost || trackerSurface ? (
+              <>
+                <PersonalAccessGate initialIsPersonal={personalHost}>
+                  <Navbar initialIsTracker={trackerSurface} />
+                  {trackerSurface ? (
+                    <PersonalAccessGate
+                      allowLogin={false}
+                      initialIsPersonal={personalHost}
+                    >
+                      <Suspense fallback={null}>
+                        <DistractionInterceptor />
+                      </Suspense>
+                    </PersonalAccessGate>
+                  ) : null}
+                  <div className="flex-1">{children}</div>
+                  <Toaster />
+                  <PersonalAccessGate
+                    allowLogin={false}
+                    initialIsPersonal={personalHost}
+                  >
+                    {trackerSurface ? <ReminderNudges /> : null}
+                  </PersonalAccessGate>
+                  <ScrollToTop isPortfolio={false} />
+                  <Footer initialIsTracker={trackerSurface} />
+                </PersonalAccessGate>
+                {trackerSurface ? <PWARegister /> : null}
+              </>
+            ) : (
+              <>
+                <Navbar initialIsTracker={false} />
+                <div className="flex-1">{children}</div>
+                <Toaster />
+                <ScrollToTop isPortfolio={true} />
+                <Footer initialIsTracker={false} />
+              </>
+            )}
           </main>
         </ThemeProvider>
       </body>

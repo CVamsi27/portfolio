@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>NOVA Companion</string>
+	<key>CFBundleIdentifier</key>
+	<string>work.buildora.novacompanion</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>NOVA reads steps, nutrition calories, active calories, hydration, sleep, weight, and workouts read-only from Apple Health to power your dashboard and home screen widgets.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>NOVA never writes to Apple Health; Health permissions are strictly read-only.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>processing</string>
+	</array>
+</dict>
+</plist>

@@ -6,7 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
 import { useUserPrefs } from "@/lib/user-prefs";
+import { expandTimetableForDate } from "@/lib/custom-timetable";
+import { useCustomTimetable } from "@/lib/custom-timetable-store";
+import { useDayPlan } from "@/lib/day-plan-store";
 import { usePersonalProgress } from "@/lib/use-personal-progress";
 import { useSyncedStorage } from "@/lib/use-synced-storage";
 import {
@@ -159,8 +163,12 @@ export default function WeeklyReview() {
   const params = useSearchParams();
   const now = useNow(60000);
   const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
   const { prefs } = useUserPrefs();
-  const today = zonedDate(now, calendarZone(prefs.timeZone));
+  const timeZone = calendarZone(prefs.timeZone);
+  const today = zonedDate(now, timeZone);
+  const customTimetable = useCustomTimetable();
+  const planStore = useDayPlan();
   const timetable = useSyncedStorage<{
     days: Array<{ date: string; schedule?: Record<string, unknown> }>;
   } | null>("timetable_100_days", null);
@@ -168,16 +176,26 @@ export default function WeeklyReview() {
     germanyRoadmap?: GermanyRoadmap;
     roadmapHistory?: GermanyRoadmap[];
   } | null>("career_command_center", null);
-  const careerEnabled = careerWritesEnabled(
-    isSupabaseConfigured(),
-    process.env.NEXT_PUBLIC_CAREER_WORKFLOW_ENABLED,
-  );
+  const careerEnabled =
+    isOwner &&
+    careerWritesEnabled(
+      isSupabaseConfigured(),
+      process.env.NEXT_PUBLIC_CAREER_WORKFLOW_ENABLED,
+    );
   const end = validDay(params.get("date")) ? params.get("date")! : today;
   const { data } = usePersonalProgress(14, end);
   const week = data.days.slice(7);
   const previous = data.days.slice(0, 7);
   const weekStart = week[0]?.date ?? end;
   const scheduledCount = (date: string) => {
+    const customCount =
+      Object.keys(
+        expandTimetableForDate(customTimetable.value ?? {}, date, timeZone),
+      ).length +
+      Object.values(planStore.blocks.value ?? {}).filter(
+        (b) => !b.deleted && b.date === date,
+      ).length;
+    if (!isOwner) return customCount;
     const selectedPlan = roadmapForDate(career.value, date);
     const legacy = personalSchedule(
       user?.email,
@@ -192,7 +210,7 @@ export default function WeeklyReview() {
     const stored = timetable.value?.days?.find(
       (day) => day.date === date,
     )?.schedule;
-    return Object.keys(prescribed ?? stored ?? {}).length;
+    return Object.keys(prescribed ?? stored ?? {}).length + customCount;
   };
   const nextWeekOf = shiftDay(containingWeek(end)[0], 7);
   const todos = useTodos();
@@ -494,7 +512,13 @@ export default function WeeklyReview() {
 }
 
 function WeeklyCareerHealthStrip({ end }: { end: string }) {
+  const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
   const workflow = useCareerWorkflow();
+  const hasCareerActivity = Object.values(workflow.activities.value).some(
+    (a) => !a.deleted,
+  );
+  const showCareer = isOwner || hasCareerActivity;
   const careerStats = careerReview(workflow.activities.value, end);
   const health = useHealthConnectSummary(7, end);
   const replyPct =
@@ -507,50 +531,63 @@ function WeeklyCareerHealthStrip({ end }: { end: string }) {
   return (
     <section
       className="rounded-2xl border border-border/70 bg-card/90 p-5 space-y-4"
-      aria-label="Weekly hiring scoreboard and Google Health averages"
+      aria-label={
+        showCareer
+          ? "Weekly hiring scoreboard and Health Connect averages"
+          : "Weekly Health Connect averages"
+      }
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-display text-base font-semibold">
-          Hiring Scoreboard &amp; Google Health (7d)
+          {showCareer
+            ? "Hiring Scoreboard & Health Connect (7d)"
+            : "Health Connect Summary (7d)"}
         </h2>
-        {replyPct !== null && (
+        {showCareer && replyPct !== null && (
           <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
             {replyPct}% reply rate
           </span>
         )}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <ProgressBar
-          label="Applications"
-          value={careerStats.applications}
-          max={15}
-          tone="primary"
-        />
-        <ProgressBar
-          label="Warm / referrals"
-          value={careerStats.outreaches}
-          max={10}
-          tone="sky"
-        />
-        <ProgressBar
-          label="Contracts"
-          value={careerStats.proposals}
-          max={5}
-          tone="amber"
-        />
-        <ProgressBar
-          label="Interviews"
-          value={careerStats.interviews}
-          max={2}
-          tone="emerald"
-        />
-      </div>
+      {showCareer && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ProgressBar
+            label="Applications"
+            value={careerStats.applications}
+            max={15}
+            tone="primary"
+          />
+          <ProgressBar
+            label="Warm / referrals"
+            value={careerStats.outreaches}
+            max={10}
+            tone="sky"
+          />
+          <ProgressBar
+            label="Contracts"
+            value={careerStats.proposals}
+            max={5}
+            tone="amber"
+          />
+          <ProgressBar
+            label="Interviews"
+            value={careerStats.interviews}
+            max={2}
+            tone="emerald"
+          />
+        </div>
+      )}
       <div className="flex flex-wrap gap-4 border-t border-border/50 pt-3 text-xs text-muted-foreground">
         <span>
-          <strong>Google Health 7d avg:</strong>{" "}
+          <strong>Health 7d avg:</strong>{" "}
           {health.summary.avgSteps !== null
             ? `${Math.round(health.summary.avgSteps).toLocaleString()} steps/d`
             : "No steps synced"}
+        </span>
+        <span>
+          {health.summary.todayCaloriesConsumed !== null
+            ? `${Math.round(health.summary.todayCaloriesConsumed)} kcal today`
+            : "No food calories synced"}
         </span>
         <span>
           {health.summary.avgSleepMinutes !== null

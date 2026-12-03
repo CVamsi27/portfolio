@@ -191,108 +191,36 @@ test.describe("personal roadmap", () => {
     ).toMatchObject({ weighIn: { enabled: true, time: "08:15" } });
   });
 
-  test("requires evidence and a separate verification step for roadmap completion", async ({
+  test("isolates seeded owner curriculum and timetable from non-owner sessions", async ({
     page,
   }) => {
     await page.clock.install({ time: new Date("2026-09-30T10:00:00+05:30") });
     await seed(page, {
-      // Historical authored tasks remain executable after the catalogue became
-      // navigation-only. A new catalogue must not manufacture completion tasks.
       "vk:timetable_100_days": {
         days: [
           {
             ...catalogue.days[0],
             date: "2026-09-30",
             title: "Execution Context",
-            checklist: [
-              {
-                id: "career:2026-09-30:study-notes",
-                text: "Write concise notes for chosen role-relevant chapters",
-                evidenceType: "note",
-                acceptanceCriteria:
-                  "At least 5 accurate ideas, one worked example, one open question, and links to the assigned chapters.",
-                estimatedMinutes: 25,
-                instructions: [
-                  "For each chapter, write its invariant, one small example, and one failure mode.",
-                  "Retain the actual notes and observed gap.",
-                ],
-              },
-            ],
           },
         ],
       },
-      "vk:career_execution_state": {
-        version: 1,
-        evidenceByItemId: {},
-        archivedItems: [],
-      },
     });
     await page.goto("/roadmap?view=roadmap");
-    await expect(page.getByText("Study in this order")).toBeVisible();
+    await expect(page.getByText("Study in this order")).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: /^Execution Context Role:/ }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Curriculum", exact: true }).click();
-    await page.getByRole("button", { name: /Execution Context/ }).click();
-    await page.getByLabel("Day details").first().selectOption("checklist");
-    await page.getByText("How to complete this task").first().click();
-    await expect(
-      page.getByText(
-        "For each chapter, write its invariant, one small example, and one failure mode.",
-      ),
-    ).toBeVisible();
-    await page
-      .getByRole("button", {
-        name: /write concise notes for chosen role-relevant chapters/i,
-      })
-      .click();
-    await expect(page.getByRole("dialog")).toContainText(
-      "At least 5 accurate ideas",
-    );
-    await page
-      .getByPlaceholder(/add your notes/i)
-      .fill(
-        "Five key ideas: closures, lexical scope, stack frames, hoisting, and temporal dead zones. Open question: how do module scopes differ?",
-      );
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Save evidence" })
-      .click();
-    const saved = await page.evaluate(() =>
-      JSON.parse(localStorage.getItem("vk:career_execution_state") ?? "{}"),
-    );
-    expect(Object.keys(saved.evidenceByItemId)).toHaveLength(1);
-    expect(
-      saved.evidenceByItemId[Object.keys(saved.evidenceByItemId)[0]].verifiedAt,
-    ).toBeUndefined();
-    await page
-      .getByRole("button", {
-        name: /write concise notes for chosen role-relevant chapters/i,
-      })
-      .click();
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Verify saved evidence" })
-      .click();
-    const verified = await page.evaluate(() =>
-      JSON.parse(localStorage.getItem("vk:career_execution_state") ?? "{}"),
-    );
-    expect(
-      verified.evidenceByItemId[Object.keys(verified.evidenceByItemId)[0]]
-        .verifiedAt,
-    ).toBeTruthy();
+      page.getByRole("button", { name: "Curriculum", exact: true }),
+    ).toHaveCount(0);
   });
 
-  test("shows career reminders in IST while the app is open", async ({
+  test("does not fire owner-only IST career nudges for non-owner sessions", async ({
     page,
   }) => {
     await seed(page, {
       "vk:reminders": {
-        ...{
-          weighIn: { enabled: false, time: "08:00" },
-          focus: { enabled: false, time: "09:00" },
-          evening: { enabled: false, time: "20:30" },
-        },
+        weighIn: { enabled: false, time: "08:00" },
+        focus: { enabled: false, time: "09:00" },
+        evening: { enabled: false, time: "20:30" },
         career: {
           morning: { enabled: true, time: "07:00" },
           study: { enabled: false, time: "10:25" },
@@ -305,11 +233,12 @@ test.describe("personal roadmap", () => {
     });
     await page.clock.install({ time: new Date("2026-09-30T01:30:00.000Z") });
     await page.goto("/hub");
-    // The workspace can still announce hydration while the reminder is ready.
-    // Select the reminder status rather than requiring every status to be unique.
+    await expect(
+      page.getByRole("heading", { name: "Today", exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("status").filter({ hasText: "Wake up and refresh" }),
-    ).toBeVisible();
+    ).toHaveCount(0);
   });
 
   test("turns the goal roadmap into a weekly commitment", async ({ page }) => {

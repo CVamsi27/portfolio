@@ -13,15 +13,11 @@ import {
   FileText,
   Gamepad2,
   GitBranch,
-  Headphones,
   Keyboard,
   Layers,
   Mail,
   Moon,
   Quote,
-  RotateCcw,
-  ShieldAlert,
-  ShieldCheck,
   Sparkles,
   Sun,
   Terminal,
@@ -301,98 +297,6 @@ export default function usePortfolioCommands(): CommandItem[] {
         keywords: ["game", "tictactoe", "play", "minimax"],
         run: () => {
           window.dispatchEvent(new CustomEvent("portfolio-play-game"));
-        },
-      },
-      {
-        id: "act-deep-study",
-        category: "Actions",
-        title: "Start Deep Study Sprint (Anti-Distraction Shield)",
-        subtitle:
-          "Lockdown focus reader with tab-switch guard, attention checks & progress tracking",
-        icon: ShieldCheck,
-        keywords: [
-          "study",
-          "focus",
-          "distraction",
-          "cockpit",
-          "deep study",
-          "lockdown",
-          "attention",
-          "bible",
-        ],
-        run: () => {
-          window.dispatchEvent(new CustomEvent("portfolio-open-study-cockpit"));
-        },
-      },
-      {
-        id: "act-germany-shield",
-        category: "Actions",
-        title: "Germany Goal Guardian & Distraction Shield",
-        subtitle:
-          "Allowlist (buildora, notion, github), social media blocklist & 1h lockdown",
-        icon: ShieldAlert,
-        keywords: [
-          "distraction",
-          "blocklist",
-          "allowlist",
-          "germany",
-          "shield",
-          "social media",
-          "lockdown",
-          "guardian",
-          "dreams",
-        ],
-        run: () => {
-          window.dispatchEvent(
-            new CustomEvent("portfolio-trigger-distraction-shield", {
-              detail: { url: "https://instagram.com" },
-            }),
-          );
-        },
-      },
-      {
-        id: "act-revision-gate",
-        category: "Actions",
-        title:
-          "Active Recall Spaced Repetition Gate (Full-Screen Invariant Drill)",
-        subtitle:
-          "Full-screen opaque recall screen with curriculum interview questions & Ebbinghaus intervals",
-        icon: RotateCcw,
-        keywords: [
-          "revision",
-          "recall",
-          "spaced repetition",
-          "ebbinghaus",
-          "gate",
-          "drill",
-          "invariants",
-          "refresh",
-          "opaque",
-        ],
-        run: () => {
-          window.dispatchEvent(new CustomEvent("portfolio-open-revision-deck"));
-        },
-      },
-      {
-        id: "act-break-lounge",
-        category: "Actions",
-        title: "Mindful Break Lounge (YouTube Music & Top 10 Tech Podcasts)",
-        subtitle:
-          "5–15m audio-only break: deep focus soundscapes, lo-fi beats, or world-class tech podcasts",
-        icon: Headphones,
-        keywords: [
-          "break",
-          "music",
-          "youtube music",
-          "podcast",
-          "audio",
-          "rest",
-          "lofi",
-          "relax",
-          "listen",
-        ],
-        run: () => {
-          window.dispatchEvent(new CustomEvent("portfolio-open-break-lounge"));
         },
       },
       {

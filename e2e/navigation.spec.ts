@@ -72,33 +72,23 @@ test.describe("navigation & shell", () => {
     await expect(page.locator('a[href="/study"]')).toHaveCount(0);
   });
 
-  test("links to the Study Bible from phone Tools and the study curriculum", async ({
+  test("non-owner sessions hide owner-only Study Bible and curriculum controls", async ({
     page,
   }) => {
     await seed(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/hub");
     await page.getByRole("button", { name: "Tools menu", exact: true }).click();
-    const desktopLink = page.getByTestId("personal-study-link");
-    await expect(desktopLink).toBeVisible();
-    await expect(desktopLink).toHaveAttribute(
-      "href",
-      "https://study.buildora.work/",
-    );
-    await expect(desktopLink).not.toHaveAttribute("target", "_blank");
+    await expect(page.getByTestId("personal-study-link")).toHaveCount(0);
 
     await page.keyboard.press("Escape");
-    await page.setViewportSize({ width: 390, height: 844 });
     await expect(
       page.getByTestId("mobile-command-dock").getByRole("link"),
     ).toHaveCount(5);
     await page.goto("/roadmap?view=curriculum");
-    await page
-      .getByRole("button", { name: "Curriculum actions", exact: true })
-      .click();
     await expect(
-      page.getByRole("menuitem", { name: "Open Study Bible", exact: true }),
-    ).toHaveAttribute("href", "https://study.buildora.work/");
+      page.getByRole("button", { name: "Curriculum actions", exact: true }),
+    ).toHaveCount(0);
   });
 
   test("personal navbar does not expose account email text", async ({
@@ -248,5 +238,46 @@ test.describe("navigation & shell", () => {
       headers: { Host: "buildora.work" },
     });
     expect(sw.status()).toBe(200);
+  });
+
+  test("mobile dock stays readable when web fonts are unavailable", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.route("**/*.woff2", (route) => route.abort());
+    await seed(page);
+    await page.addInitScript(() => localStorage.setItem("theme", "light"));
+    await page.goto("/hub");
+    await page.evaluate(() => document.fonts.ready);
+    // CI's generated "Inter Fallback" is wider than macOS's. Force that face so
+    // the label-fit assertion is deterministic across platforms.
+    await page.addStyleTag({
+      content:
+        '[data-dock-label] { font-family: "Inter Fallback", Arial, sans-serif !important; }',
+    });
+    const dock = page.getByTestId("mobile-command-dock");
+    await expect(dock.locator("[data-dock-label]")).toHaveCount(5);
+    for (const label of await dock.locator("[data-dock-label]").all()) {
+      const measurement = await label.evaluate((el) => ({
+        text: el.textContent,
+        clientWidth: el.clientWidth,
+        scrollWidth: el.scrollWidth,
+        fontFamily: getComputedStyle(el).fontFamily,
+        fontSize: parseFloat(getComputedStyle(el).fontSize),
+      }));
+      expect(measurement.fontSize).toBeGreaterThanOrEqual(12);
+      expect(
+        measurement.scrollWidth,
+        JSON.stringify(measurement),
+      ).toBeLessThanOrEqual(measurement.clientWidth);
+    }
+    for (const link of await dock.getByRole("link").all()) {
+      const box = await link.boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(44);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(320);
   });
 });

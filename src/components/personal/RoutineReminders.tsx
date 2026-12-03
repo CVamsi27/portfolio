@@ -14,7 +14,10 @@ import {
   type RoutineSchedule,
 } from "@/lib/routine-reminders";
 import Modal from "@/components/trackers/Modal";
-import TelegramDelivery from "./TelegramDelivery";
+import { calendarZone } from "@/lib/day-plan";
+import { useUserPrefs } from "@/lib/user-prefs";
+import NativeNotifications from "./NativeNotifications";
+import TelegramStudio from "./TelegramStudio";
 export default function RoutineReminders({
   configure = false,
 }: {
@@ -27,8 +30,10 @@ export default function RoutineReminders({
   const [drafts, setDrafts] = useState<Record<string, RoutineSchedule>>({});
   const [preview, setPreview] = useState<RoutineSchedule | null>(null);
   const { schedules, history, items } = useRoutine();
+  const { prefs } = useUserPrefs();
+  const timeZone = calendarZone(prefs.timeZone);
   const now = useNow(30_000);
-  const date = zonedDate(now);
+  const date = zonedDate(now, timeZone);
   const occurrences = routineOccurrences(items, date);
   const missed = Array.from({ length: 7 }, (_, index) =>
     zonedDate(now - (index + 1) * 86_400_000),
@@ -94,7 +99,7 @@ export default function RoutineReminders({
       time: newTime,
       days: [0, 1, 2, 3, 4, 5, 6],
       type: newType,
-      timezone: "Asia/Kolkata",
+      timezone: timeZone,
       startsOn: date,
       enabled: true,
       updatedAt: now,
@@ -107,13 +112,14 @@ export default function RoutineReminders({
   return (
     <section
       className="rounded-xl border border-border bg-card p-4 space-y-4"
-      aria-label="Meal and supplement reminders"
+      aria-label="Daily routine and meal reminders"
     >
       {configure && (
         <nav className="workspace-views" aria-label="Routine views">
           {[
             ["schedule", "Schedule"],
             ["history", "History"],
+            ["notifications", "Notifications"],
           ].map(([id, label]) => (
             <Button
               key={id}
@@ -138,8 +144,8 @@ export default function RoutineReminders({
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        {date} · Times shown in IST. Completion never adds food or an assumed
-        dose.
+        {date} · Times shown in {timeZone}. Food and activity sync automatically
+        from Health Connect.
       </p>
       <div hidden={configure && view !== "schedule"}>
         {!occurrences.length ? (
@@ -160,7 +166,7 @@ export default function RoutineReminders({
                     <p className="font-medium">{item.label}</p>
                     <span className="text-sm text-muted-foreground">
                       {new Intl.DateTimeFormat("en", {
-                        timeZone: "Asia/Kolkata",
+                        timeZone,
                         hour: "numeric",
                         minute: "2-digit",
                       }).format(item.scheduledAt)}{" "}
@@ -197,11 +203,7 @@ export default function RoutineReminders({
                     <div className="flex flex-wrap gap-1">
                       {item.meal && (
                         <Button asChild variant="outline">
-                          <Link
-                            href={`/food?meal=${encodeURIComponent(item.meal)}`}
-                          >
-                            Log {item.meal.toLowerCase()}
-                          </Link>
+                          <Link href="/health">Health Connect</Link>
                         </Button>
                       )}
                       <Button
@@ -259,8 +261,9 @@ export default function RoutineReminders({
       )}
       {configure && (
         <>
-          <div hidden={view !== "notifications"}>
-            <TelegramDelivery />
+          <div hidden={view !== "notifications"} className="space-y-5">
+            <NativeNotifications />
+            <TelegramStudio />
           </div>
           <details hidden={view !== "schedule"}>
             <summary>Edit reminder schedules</summary>
@@ -380,7 +383,7 @@ export default function RoutineReminders({
                   maxLength={200}
                   onChange={(e) => setNewName(e.target.value)}
                 />
-                <label htmlFor="routine-time">Time (IST)</label>
+                <label htmlFor="routine-time">Time ({timeZone})</label>
                 <Input
                   id="routine-time"
                   type="time"
@@ -461,7 +464,7 @@ export default function RoutineReminders({
                     <li key={item.id} className="text-sm">
                       {item.date} · {item.label} · {item.status}
                       {item.completedAt
-                        ? ` at ${new Intl.DateTimeFormat("en", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).format(item.completedAt)}`
+                        ? ` at ${new Intl.DateTimeFormat("en", { timeZone, hour: "numeric", minute: "2-digit" }).format(item.completedAt)}`
                         : ""}
                     </li>
                   ))}

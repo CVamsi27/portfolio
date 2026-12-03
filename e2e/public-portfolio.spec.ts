@@ -146,3 +146,29 @@ test("public contact and vCard omit private phone contact", async ({ page }) => 
   expect(card).toContain("EMAIL;");
   expect(card).not.toMatch(/^TEL[;:]/m);
 });
+
+test("public command palette and shortcuts expose zero personal study or tracker features", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+
+  await page.keyboard.press("b");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Command Palette (⌘K)", exact: true }).click();
+  const palette = page.getByRole("dialog", { name: "Command Palette", exact: true });
+  await expect(palette).toBeVisible();
+  await expect(palette).not.toContainText(
+    /Deep Study|Germany Goal Guardian|Active Recall|Break Lounge/i,
+  );
+  await page.keyboard.press("Escape");
+  await expect(palette).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Keyboard Shortcuts (?)", exact: true }).click();
+  const shortcuts = page.getByRole("dialog", { name: "Keyboard Shortcuts", exact: true });
+  await expect(shortcuts).toBeVisible();
+  await expect(shortcuts).not.toContainText(/Deep Study|Anti-Distraction/i);
+  await page.keyboard.press("Escape");
+  await expect(shortcuts).toHaveCount(0);
+});

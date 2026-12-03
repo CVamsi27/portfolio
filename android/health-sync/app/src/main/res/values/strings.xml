@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NOVA</string>
+    <string name="widget_command_desc">All-in-one Command Center: changing timetable with links, Health Connect steps &amp; calorie budget, 2pm/6pm/9pm meal alerts, personal goal +1, and motivation.</string>
+    <string name="widget_timetable_desc">Live changing timetable block, countdown, open links, and next tasks.</string>
+    <string name="widget_health_desc">Health Connect steps, calories consumed vs budget, sleep/weight, and 2pm Lunch / 6pm Snacks / 9pm Dinner logging alerts.</string>
+    <string name="widget_motivation_desc">Personal goals, streak counter, +1 metric button, and daily motivation boost.</string>
+</resources>

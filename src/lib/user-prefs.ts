@@ -39,6 +39,9 @@ export type UserPrefs = {
   weightUnit: WeightUnit;
   fastingEnabled: boolean;
   fastingProtocolId: string;
+  /** Daily Health Connect targets configured by the user. */
+  stepGoal?: number;
+  calorieBudget?: number;
   motivationStyle: MotivationStyle;
   motivationPersonalization: MotivationPersonalization;
   /** Named day tabs for the custom split. */
@@ -68,8 +71,10 @@ const DEFAULT_PREFS: UserPrefs = {
   workoutDaysPerWeek: 4,
   workoutSplit: "fullbody",
   weightUnit: "kg",
-  fastingEnabled: true,
+  fastingEnabled: false,
   fastingProtocolId: "16-8",
+  stepGoal: 8000,
+  calorieBudget: 2000,
   motivationStyle: "discipline",
   motivationPersonalization: "goal",
   customSplitDays: [

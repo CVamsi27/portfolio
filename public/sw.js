@@ -66,8 +66,12 @@ self.addEventListener("fetch", (event) => {
   // login and static assets. Activation purges caches from earlier releases.
   if (RESTRICTED_HOST) return;
 
-  // Never cache API or auth-adjacent traffic.
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/sb-")) {
+  // Never cache API, auth-adjacent traffic, or large companion package downloads.
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/sb-") ||
+    url.pathname.startsWith("/downloads/")
+  ) {
     return;
   }
 
@@ -148,12 +152,19 @@ self.addEventListener("fetch", (event) => {
 });
 
 // Server push is separate from local timers; payloads never mark completion.
+function safeNotificationUrl(rawUrl) {
+ if (typeof rawUrl !== 'string') return '/hub';
+ if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) return '/hub';
+ return rawUrl.slice(0, 240);
+}
 self.addEventListener('push', (event) => {
  let payload; try { payload=event.data?.json(); } catch { payload=null; }
  const title=typeof payload?.title==='string'?payload.title.slice(0,160):'NOVA reminder';
- event.waitUntil(self.registration.showNotification(title,{body:typeof payload?.body==='string'?payload.body.slice(0,240):'Open NOVA to view your routine.',tag:payload?.tag,data:{url:'/routine'},icon:'/icons/icon-192.png'}));
+ const targetUrl=safeNotificationUrl(payload?.url);
+ event.waitUntil(self.registration.showNotification(title,{body:typeof payload?.body==='string'?payload.body.slice(0,240):'Open NOVA to view your routine.',tag:payload?.tag,data:{url:targetUrl},icon:'/icons/icon-192.png'}));
 });
 self.addEventListener('notificationclick', (event) => {
  event.notification.close();
- event.waitUntil((async()=>{const url=new URL('/routine',self.location.origin).href;const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const current=windows.find(client=>new URL(client.url).origin===self.location.origin);if(current){await current.navigate(url);return current.focus();}return self.clients.openWindow(url);})());
+ const targetPath=safeNotificationUrl(event.notification?.data?.url);
+ event.waitUntil((async()=>{const url=new URL(targetPath,self.location.origin).href;const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const current=windows.find(client=>new URL(client.url).origin===self.location.origin);if(current){await current.navigate(url);return current.focus();}return self.clients.openWindow(url);})());
 });

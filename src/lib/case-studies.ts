@@ -346,28 +346,28 @@ export const CASE_STUDIES: CaseStudy[] = [
   {
     slug: "portfolio",
     project: "Portfolio",
-    title: "Portfolio & Personal OS",
-    category: "Editorial & OS",
+    title: "Editorial Engineering Portfolio",
+    category: "Editorial Web",
     role: "Designed & built — this website",
     summary:
-      "The site you are on: an editorial portfolio and a personal operating system served from one repository with host-based edge routing.",
+      "The site you are reading: an editorial engineering portfolio pairing crisp typographic hierarchy with interactive technical case studies and strict edge hardening.",
     problem: [
-      "One repository must serve two surfaces with different audiences: a public portfolio and a private personal workspace — without leaking the private side.",
-      "Both surfaces need the same design-system rigor, and the public one has to stay fast and legible.",
+      "Technical portfolios often force visitors to choose between shallow link lists and walls of prose before they can inspect real engineering decisions.",
+      "Deep case studies, interactive architecture diagrams, and sandbox previews need to feel fast, legible in both light and dark modes, and strictly scoped at the edge.",
     ],
     approach: [
-      "Host-based edge routing in a single Next.js app: the public host serves the portfolio and redirects every other path home; the workspace host is allowlist-gated.",
-      "An editorial design system with fluid typography and full light/dark fidelity, shared across both surfaces.",
-      "PWA support and a command palette that reaches every destination without a navigation wall.",
-      "Project case studies (this page) keep the overview tight by moving per-project depth onto its own routes.",
+      "Editorial design system built with fluid display typography, hair-line rules, and high-contrast light and dark tokens.",
+      "Per-project case study dossiers (/work/*) that keep the home index concise while giving every system room for context, tradeoffs, and verification.",
+      "Keyboard-first navigation with a command palette (⌘K), interactive terminal drawer (~), resume viewer (R), and section shortcuts.",
+      "Strict host allowlists and baseline security headers (CSP, frame denial, referrer and permissions policies) enforced at the Next.js edge boundary.",
     ],
     architecture: [
-      "Host-based edge routing proxy serving both portfolio and personal operating system",
+      "Next.js App Router showcase paired with static metadata generation (sitemap, OpenGraph, and canonical origins)",
       "Editorial design system with fluid typography and dark/light theme fidelity",
-      "Public-host redirect rule that admits only the portfolio entry points and /work/*",
+      "Edge proxy enforcing canonical host rules, strict security headers, and route hygiene for public case studies",
     ],
     verification:
-      "The routing boundary is covered by end-to-end host tests: public hosts redirect every path except the portfolio entry points and /work/*, and the workspace host stays allowlist-gated. This case study is served by the same rule it describes.",
+      "Public routes, canonical metadata, mobile viewport overflow, and security headers are covered by Playwright E2E checks across the portfolio index and every /work/* case study.",
     patternIds: [],
   },
 ];

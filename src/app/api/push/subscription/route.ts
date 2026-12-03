@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { authenticatedRequest } from "@/lib/nutrition-provider";
+import { authenticatedRequest } from "@/lib/supabase/auth-request";
+import { isAllowedPersonalUser, isLocalHost } from "@/lib/personal-access";
 import {
   pushAdmin,
   pushConfigured,
@@ -12,6 +13,11 @@ export async function POST(request: Request) {
       { error: "Authentication required." },
       { status: 401 },
     );
+  if (
+    !isLocalHost(new URL(request.url).host) &&
+    !isAllowedPersonalUser(user)
+  )
+    return NextResponse.json({ error: "Access denied." }, { status: 403 });
   if (!pushConfigured())
     return NextResponse.json(
       { error: "Push is not configured." },
@@ -62,6 +68,11 @@ export async function DELETE(request: Request) {
       { error: "Authentication required." },
       { status: 401 },
     );
+  if (
+    !isLocalHost(new URL(request.url).host) &&
+    !isAllowedPersonalUser(user)
+  )
+    return NextResponse.json({ error: "Access denied." }, { status: 403 });
   try {
     const { endpoint } = await request.json();
     if (!validPushEndpoint(endpoint))
@@ -88,6 +99,11 @@ export async function GET(request: Request) {
       { error: "Authentication required." },
       { status: 401 },
     );
+  if (
+    !isLocalHost(new URL(request.url).host) &&
+    !isAllowedPersonalUser(user)
+  )
+    return NextResponse.json({ error: "Access denied." }, { status: 403 });
   try {
     const { data, error } = await pushAdmin()
       .from("push_subscriptions")

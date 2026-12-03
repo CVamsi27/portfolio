@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { seed } from "./helpers";
 
 test.describe("general momentum goal", () => {
-  test("keeps general goal text neutral alongside Germany scenery", async ({
+  test("keeps general goal text neutral and hides owner-only Germany scenery", async ({
     page,
   }) => {
     await seed(page, {
@@ -20,10 +20,8 @@ test.describe("general momentum goal", () => {
     await expect(page.locator(".goal-inspiration__story")).not.toContainText(
       /Germany|Berlin|job search/i,
     );
-    await expect(page.getByTestId("focus-media")).toHaveAttribute(
-      "alt",
-      /Germany/,
-    );
+    await expect(page.getByTestId("focus-media")).toHaveCount(0);
+    await expect(page.getByRole("main")).not.toContainText(/Germany/i);
   });
 
   test("keeps the personal entry and hub neutral for a general goal", async ({
@@ -67,7 +65,7 @@ test.describe("general momentum goal", () => {
     ).toHaveCount(0);
   });
 
-  test("keeps the explicit Germany objective visible alongside Germany scenery", async ({
+  test("keeps a custom relocation goal visible without owner-only Germany gallery", async ({
     page,
   }) => {
     await seed(page, {
@@ -83,5 +81,6 @@ test.describe("general momentum goal", () => {
     await expect(page.getByTestId("focus-scene")).toContainText(
       "Relocate to Germany",
     );
+    await expect(page.getByTestId("focus-media")).toHaveCount(0);
   });
 });

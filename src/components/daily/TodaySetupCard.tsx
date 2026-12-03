@@ -68,6 +68,12 @@ export default function TodaySetupCard() {
       <div>
         <strong>Set up your workspace</strong>
         <small>Three quick choices and Today starts working for you.</small>
+        <Link
+          href="/hub?setup=1"
+          className="mt-1 inline-block text-xs font-semibold text-primary underline"
+        >
+          Run guided goal setup →
+        </Link>
       </div>
       <ul>
         {steps.map((step) => (

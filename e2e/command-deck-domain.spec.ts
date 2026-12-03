@@ -33,8 +33,8 @@ test.describe("command deck next action", () => {
       nextMilestone: "Review the first weekly trend",
     })).toEqual({
       kind: "weigh-in",
-      title: "Log today’s weigh-in",
-      href: "/weight-loss",
+      title: "Check synced weight",
+      href: "/health",
     });
   });
 
@@ -57,7 +57,7 @@ test.describe("command deck next action", () => {
     });
   });
 
-  test("career focus opens today's roadmap when there is no dated task", () => {
+  test("career focus opens today's timetable when there is no dated task", () => {
     expect(buildNextAction({
       fastRunning: false,
       fastLogged: false,
@@ -70,8 +70,8 @@ test.describe("command deck next action", () => {
       careerFocus: true,
     })).toEqual({
       kind: "todo",
-      title: "Open today's roadmap",
-      href: "/roadmap",
+      title: "Open today's timetable",
+      href: "/plan",
     });
   });
 });

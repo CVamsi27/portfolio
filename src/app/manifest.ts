@@ -40,6 +40,26 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     background_color: "#071014",
     theme_color: "#071014",
     categories: ["health", "fitness", "productivity", "lifestyle"],
+    shortcuts: [
+      {
+        name: "Today",
+        short_name: "Today",
+        url: "/hub",
+        description: "Open today's live timetable, goals, and synced health",
+      },
+      {
+        name: "Plan & Timetable",
+        short_name: "Plan",
+        url: "/plan",
+        description: "Edit custom recurring timetable blocks and links",
+      },
+      {
+        name: "Health",
+        short_name: "Health",
+        url: "/health",
+        description: "View Health Connect / Apple Health metrics and calorie budget",
+      },
+    ],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

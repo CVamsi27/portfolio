@@ -35,10 +35,8 @@ test.describe("motivation", () => {
       },
     });
     await page.goto("/motivation");
-    await expect(page.getByTestId("focus-media")).toHaveAttribute(
-      "src",
-      /germany-/,
-    );
+    await expect(page.getByTestId("focus-personal-banner")).toBeVisible();
+    await expect(page.getByTestId("focus-media")).toHaveCount(0);
     await expect(page.getByTestId("goal-why")).toContainText("Canada");
     expect(requests).toHaveLength(0);
     expect(
@@ -47,7 +45,7 @@ test.describe("motivation", () => {
     ).toBe("general");
   });
 
-  test("bundled Germany imagery never sends private goal text to the media service", async ({
+  test("non-owner motivation never exposes owner Germany imagery or sends private goal text to the media service", async ({
     page,
   }) => {
     const requests: string[] = [];
@@ -87,10 +85,8 @@ test.describe("motivation", () => {
       },
     });
     await page.goto("/motivation");
-    await expect(page.getByTestId("focus-media")).toHaveAttribute(
-      "src",
-      /germany-/,
-    );
+    await expect(page.getByTestId("focus-personal-banner")).toBeVisible();
+    await expect(page.getByTestId("focus-media")).toHaveCount(0);
     await expect(page.getByTestId("focus-goal")).toHaveText(
       "Private title that must never leave the browser",
     );

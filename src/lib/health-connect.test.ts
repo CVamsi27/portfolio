@@ -158,3 +158,61 @@ test("pairing validates digest and credential parsing hashes decoded secret byte
   assert.equal(deviceCredential(`Bearer ${deviceId}.bad`), null);
   assert.equal(deviceCredential(`Bearer ${deviceId}.${secret}=`), null);
 });
+test("calories_consumed records validate kcal, optional macros and meal breakdown", () => {
+  assert.equal(
+    validateHealthBatch(
+      {
+        records: [
+          {
+            ...weight(),
+            id: "calories_consumed:2026-10-07:Asia/Kolkata",
+            type: "calories_consumed",
+            value: 1750,
+            unit: "kcal",
+            proteinGrams: 130,
+            carbsGrams: 165,
+            fatGrams: 55,
+            mealBreakdown: { breakfast: 400, lunch: 750, snack: 200, dinner: 400 },
+          },
+        ],
+      },
+      now,
+    ),
+    true,
+  );
+  assert.equal(
+    validateHealthBatch(
+      {
+        records: [
+          {
+            ...weight(),
+            id: "bad-cal",
+            type: "calories_consumed",
+            value: 1200,
+            unit: "kg",
+          },
+        ],
+      },
+      now,
+    ),
+    false,
+  );
+  assert.equal(
+    validateHealthBatch(
+      {
+        records: [
+          {
+            ...weight(),
+            id: "bad-meal",
+            type: "calories_consumed",
+            value: 1200,
+            unit: "kcal",
+            mealBreakdown: { midnight: 400 },
+          },
+        ],
+      },
+      now,
+    ),
+    false,
+  );
+});

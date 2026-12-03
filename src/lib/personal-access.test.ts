@@ -3,6 +3,9 @@ import test from "node:test";
 import {
   isAllowedPersonalUser,
   isLocalHost,
+  isMachineEndpoint,
+  isOwnerEmail,
+  isOwnerPersonalUser,
   isPersonalHost,
   isPublicPersonalPath,
   safePersonalReturn,
@@ -16,20 +19,15 @@ const googleUser = (email: string) => ({
   ],
 });
 
-test("only the two exact verified Google identities can enter the workspace", () => {
+test("any verified Google identity can enter their own isolated workspace", () => {
   for (const email of [
     "cvamsik99@gmail.com",
-    "srija210v@gmail.com",
+    "member@example.com",
+    "other@gmail.com",
     " CVamsik99@GMAIL.COM ",
   ])
     assert.equal(isAllowedPersonalUser(googleUser(email)), true);
-  for (const email of [
-    "other@gmail.com",
-    "cvamsik99@gmail.com.evil",
-    "cvamsik99+other@gmail.com",
-    "",
-  ])
-    assert.equal(isAllowedPersonalUser(googleUser(email)), false);
+  assert.equal(isAllowedPersonalUser(googleUser("")), false);
   assert.equal(isAllowedPersonalUser(null), false);
   assert.equal(
     isAllowedPersonalUser({
@@ -64,6 +62,25 @@ test("only the two exact verified Google identities can enter the workspace", ()
           },
         },
       ],
+    }),
+    false,
+  );
+});
+
+test("only verified cvamsik99@gmail.com is recognized as owner personal user", () => {
+  assert.equal(isOwnerEmail("cvamsik99@gmail.com"), true);
+  assert.equal(isOwnerEmail(" CVamsik99@GMAIL.COM "), true);
+  assert.equal(isOwnerEmail("member@example.com"), false);
+  assert.equal(isOwnerEmail("other@gmail.com"), false);
+  assert.equal(isOwnerEmail(null), false);
+
+  assert.equal(isOwnerPersonalUser(googleUser("cvamsik99@gmail.com")), true);
+  assert.equal(isOwnerPersonalUser(googleUser("member@example.com")), false);
+  assert.equal(isOwnerPersonalUser(googleUser("other@gmail.com")), false);
+  assert.equal(
+    isOwnerPersonalUser({
+      ...googleUser("cvamsik99@gmail.com"),
+      identities: [{ provider: "email" }],
     }),
     false,
   );
@@ -121,4 +138,9 @@ test("callback destinations stay on protected relative pages", () => {
     "/goal\nLocation: evil",
   ])
     assert.equal(safePersonalReturn(path), "/hub", String(path));
+});
+
+test("machine endpoints include health-connect widget feed", () => {
+  assert.equal(isMachineEndpoint("/api/health-connect/widget"), true);
+  assert.equal(isMachineEndpoint("/api/health-connect/records"), false);
 });

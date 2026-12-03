@@ -177,4 +177,28 @@ test.describe("goal tracker", () => {
       page.getByTestId("progress-chart").locator("svg[role=img]"),
     ).toBeVisible();
   });
+
+  test("non-owner goal editor lets users set their own goal title without German visa presets", async ({
+    page,
+  }) => {
+    await seed(page);
+    await page.goto("/goal");
+    await page.getByText("Edit goal and category", { exact: true }).click();
+    await expect(page.getByText("EU Blue Card")).toHaveCount(0);
+    await expect(page.getByText(/Anabin/i)).toHaveCount(0);
+
+    await page
+      .getByLabel("Your goal title", { exact: true })
+      .fill("Build my photography studio");
+    await page
+      .getByLabel("Target city or pathway (optional)", { exact: true })
+      .fill("Vancouver · Work permit");
+
+    await page.goto("/motivation");
+    await expect(page.getByTestId("focus-goal")).toHaveText(
+      "Build my photography studio",
+    );
+    await expect(page.getByTestId("focus-personal-banner")).toBeVisible();
+    await expect(page.getByTestId("focus-media")).toHaveCount(0);
+  });
 });

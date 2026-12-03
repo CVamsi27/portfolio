@@ -140,9 +140,9 @@ export function dayAgenda(input: {
           b.kind === "task" && task
             ? `/plan?view=focus&task=${encodeURIComponent(task.id)}`
             : b.kind === "exercise"
-              ? `/workout-tracking?date=${b.date}`
+              ? `/health?date=${b.date}`
               : b.kind === "study"
-                ? "/roadmap?view=today"
+                ? "/plan?view=focus"
                 : `/plan?date=${b.date}`,
         done: task?.done ?? Boolean(b.completedAt),
         unavailable: b.kind === "task" && Boolean(b.sourceId) && !task,
@@ -162,7 +162,7 @@ export function dayAgenda(input: {
       kind: o.type,
       href:
         o.type === "meal"
-          ? `/food?date=${input.date}&meal=${encodeURIComponent(o.meal ?? o.label)}&returnTo=%2Fhub`
+          ? `/health?date=${input.date}`
           : "/routine",
       done: Boolean(
         state && ["done", "taken", "skipped"].includes(state.status),

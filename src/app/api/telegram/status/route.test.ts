@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import { NextRequest } from "next/server.js";
-import { PERSONAL_ALLOWED_EMAILS } from "../../../../lib/personal-access.ts";
+import { OWNER_PERSONAL_EMAIL } from "../../../../lib/personal-access.ts";
 import {
   authToken,
   authUser,
@@ -40,9 +40,9 @@ const server = createServer((request, response) => {
       JSON.stringify({
         ...authUser(
           owner
-            ? PERSONAL_ALLOWED_EMAILS[0]
+            ? OWNER_PERSONAL_EMAIL
             : kind === "other"
-              ? PERSONAL_ALLOWED_EMAILS[1]
+              ? "member@example.com"
               : "denied@example.test",
         ),
         id: owner ? ownerId : otherId,
@@ -53,7 +53,7 @@ const server = createServer((request, response) => {
   if (url.pathname === "/auth/v1/admin/users") {
     response.end(
       JSON.stringify({
-        users: [{ ...authUser(PERSONAL_ALLOWED_EMAILS[0]), id: ownerId }],
+        users: [{ ...authUser(OWNER_PERSONAL_EMAIL), id: ownerId }],
       }),
     );
     return;
@@ -87,7 +87,7 @@ before(async () => {
   process.env.NEXT_PUBLIC_SUPABASE_URL = fixtureUrl;
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "fixture-publishable";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "fixture-service-role";
-  process.env.TELEGRAM_OWNER_EMAIL = PERSONAL_ALLOWED_EMAILS[0];
+  process.env.TELEGRAM_OWNER_EMAIL = OWNER_PERSONAL_EMAIL;
   process.env.TELEGRAM_BOT_TOKEN = "fixture-bot-token-long-enough";
   process.env.TELEGRAM_CHAT_ID = "123456";
   process.env.CRON_SECRET = "fixture-cron-secret";
@@ -173,7 +173,7 @@ test("owner status exposes only scoped aggregate counts and timestamps", async (
   const encoded = JSON.stringify(body);
   for (const secret of [
     ownerId,
-    PERSONAL_ALLOWED_EMAILS[0],
+    OWNER_PERSONAL_EMAIL,
     "123456",
     "fixture-bot-token",
     "fixture-cron-secret",

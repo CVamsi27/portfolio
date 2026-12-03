@@ -16,35 +16,35 @@ import EmptyState from "@/components/trackers/EmptyState";
 const EMPTY_COPY: Record<ProgressMetric, { title: string; hint: string }> = {
   weight: {
     title: "Start your weight trend",
-    hint: "Record a weigh-in to chart this range.",
+    hint: "Sync a reading via Health Connect or Apple Health to chart this range.",
   },
   sets: {
-    title: "Record your working sets",
-    hint: "Log sets in a workout to chart your training.",
+    title: "Activity history",
+    hint: "Synced workout sessions appear on the Health tab.",
   },
   energy: {
     title: "Chart your daily energy",
-    hint: "Log foods to record calories.",
+    hint: "Calories sync automatically via Health Connect or Apple Health.",
   },
   protein: {
-    title: "Chart your protein",
-    hint: "Log foods to record protein.",
+    title: "Nutrition protein",
+    hint: "Nutrition syncs automatically via Health Connect or Apple Health.",
   },
   exercise: {
     title: "Chart your movement",
-    hint: "Log exercises to record active minutes.",
+    hint: "Exercise minutes sync automatically via Health Connect or Apple Health.",
   },
   fasting: {
-    title: "Chart your eating windows",
-    hint: "Save a first and last meal time to record fasts.",
+    title: "Historical eating windows",
+    hint: "Historical records remain view-only.",
   },
   water: {
     title: "Chart your hydration",
-    hint: "Record glasses of water to chart your intake.",
+    hint: "Hydration syncs automatically via Health Connect or Apple Health.",
   },
   sleep: {
     title: "Chart your sleep",
-    hint: "Record sleep to chart nightly hours.",
+    hint: "Sleep hours sync automatically via Health Connect or Apple Health.",
   },
   focus: {
     title: "Chart your focus minutes",

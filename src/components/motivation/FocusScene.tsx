@@ -16,6 +16,8 @@ type Props = {
   actionHref: string;
   saved: boolean;
   copied: boolean;
+  showGermanyGallery?: boolean;
+  hasCustomGoal?: boolean;
   onNextReminder: () => void;
   onSave: () => void;
   onCopy: () => void;
@@ -32,6 +34,8 @@ export default function FocusScene({
   actionHref,
   saved,
   copied,
+  showGermanyGallery = false,
+  hasCustomGoal = true,
   onNextReminder,
   onSave,
   onCopy,
@@ -47,7 +51,34 @@ export default function FocusScene({
       aria-label="Your goal and motivation"
       className="goal-inspiration"
     >
-      <GermanyGallery />
+      {showGermanyGallery ? (
+        <GermanyGallery />
+      ) : (
+        <div
+          data-testid="focus-personal-banner"
+          className="border-b border-border/70 bg-gradient-to-br from-primary/15 via-card to-emerald-500/10 p-6 sm:p-8"
+        >
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+            Personal Goal Focus
+          </p>
+          <p className="mt-2 font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            {goalTitle}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              {total > 0
+                ? `${completed} of ${total} milestones completed`
+                : "Keep your next step clear and close at hand."}
+            </p>
+            <Link
+              href="/goal"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
+            >
+              {hasCustomGoal ? "Edit goal →" : "Set your goal →"}
+            </Link>
+          </div>
+        </div>
+      )}
       <div className="goal-inspiration__story">
         <div className="goal-inspiration__reminder">
           <p className="goal-inspiration__eyebrow">A reminder for today</p>

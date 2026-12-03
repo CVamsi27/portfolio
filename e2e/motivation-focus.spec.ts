@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { seed } from "./helpers";
 
 test.describe("goal motivation", () => {
-  test("milestone action opens the plan without changing goal or focus data", async ({
+  test("milestone action opens the user's goal plan without changing goal or focus data", async ({
     page,
   }) => {
     const original = {
@@ -23,8 +23,8 @@ test.describe("goal motivation", () => {
     await expect(page.getByTestId("focus-next-action")).toContainText(
       "Collect visa documents",
     );
-    await page.getByRole("link", { name: "Open Roadmap", exact: true }).click();
-    await expect(page).toHaveURL(/\/roadmap$/);
+    await page.getByRole("link", { name: "Review goal", exact: true }).click();
+    await expect(page).toHaveURL(/\/goal$/);
     expect(
       await page.evaluate(() => JSON.parse(localStorage.getItem("vk:goal")!)),
     ).toEqual(original);
@@ -35,125 +35,50 @@ test.describe("goal motivation", () => {
     ).toBeNull();
   });
 
-  test("Germany imagery leads the page and retains its credit below the photo", async ({
+  test("non-owner motivation leads with the user's personal banner without owner Germany imagery", async ({
     page,
   }) => {
+    const galleryRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/images/motivation/germany-")) {
+        galleryRequests.push(request.url());
+      }
+    });
     await seed(page);
     await page.goto("/motivation");
-    const image = page.getByTestId("focus-media");
-    await expect(image).toBeVisible();
-    await expect(image).toHaveAttribute(
-      "src",
-      /\/images\/motivation\/germany-neuschwanstein\.webp$/,
-    );
-    await expect(image).toHaveAttribute("alt", /Germany/);
+    const banner = page.getByTestId("focus-personal-banner");
+    await expect(banner).toBeVisible();
+    await expect(page.getByTestId("focus-media")).toHaveCount(0);
     await expect(
-      page.getByRole("link", { name: "Polina Koroleva / Unsplash" }),
-    ).toHaveAttribute("href", "https://unsplash.com/photos/HIEnq8fXPhY");
-    const imageBounds = await image.boundingBox();
+      page.getByRole("group", { name: "Choose a Germany view" }),
+    ).toHaveCount(0);
+    expect(galleryRequests).toHaveLength(0);
+    const bannerBounds = await banner.boundingBox();
     const goalBounds = await page.getByTestId("focus-goal").boundingBox();
-    expect(goalBounds!.y).toBeGreaterThan(imageBounds!.y + imageBounds!.height);
-    await expect(
-      page.getByText("Supporting image", { exact: true }),
-    ).toHaveCount(0);
+    expect(goalBounds!.y).toBeGreaterThan(
+      bannerBounds!.y + bannerBounds!.height - 1,
+    );
     await expect(page.getByTestId("focus-goal")).toHaveText(
       "Relocate to Canada",
     );
+    await expect(
+      banner.getByRole("link", { name: /Edit goal/i }),
+    ).toHaveAttribute("href", "/goal");
   });
 
-  test("views change only on request and do not change the reminder or saved goal", async ({
-    page,
-  }) => {
-    await seed(page);
-    await page.goto("/motivation");
-    await expect(page.getByTestId("focus-goal")).toHaveText(
-      "Relocate to Canada",
-    );
-    const reminder = await page.locator("blockquote").textContent();
-    const originalPrefs = await page.evaluate(() =>
-      localStorage.getItem("vk:prefs"),
-    );
-    await page.clock.install();
-    await page.clock.fastForward(30_000);
-    await expect(page.getByTestId("focus-media")).toHaveAttribute(
-      "src",
-      /neuschwanstein/,
-    );
-    await page.getByRole("button", { name: "Eibsee", exact: true }).click();
-    await expect(page.getByTestId("focus-media")).toHaveAttribute(
-      "src",
-      /eibsee/,
-    );
-    await expect(
-      page.getByRole("button", { name: "Eibsee", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("focus-scene-category")).toContainText(
-      "Bavarian Alps, Germany",
-    );
-    await page.getByRole("button", { name: "Berlin", exact: true }).click();
-    await expect(page.getByTestId("focus-media")).toHaveAttribute(
-      "src",
-      /berlin/,
-    );
-    await expect(
-      page.getByRole("link", { name: "Ricardo Gomez Angel / Unsplash" }),
-    ).toHaveAttribute("href", "https://unsplash.com/photos/fv0yV5-Pbjc");
-    await expect(page.locator("blockquote")).toHaveText(reminder!);
-    expect(await page.evaluate(() => localStorage.getItem("vk:prefs"))).toBe(
-      originalPrefs,
-    );
-  });
-
-  test("a failed photo keeps text readable and another view can recover", async ({
-    page,
-  }) => {
-    await page.route(
-      "**/images/motivation/germany-neuschwanstein.webp",
-      (route) => route.abort(),
-    );
-    await seed(page);
-    await page.goto("/motivation");
-    await expect(page.getByRole("status")).toContainText("Choose another view");
-    await expect(page.getByTestId("focus-goal")).toHaveText(
-      "Relocate to Canada",
-    );
-    await expect(page.locator("blockquote")).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Open Roadmap", exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Polina Koroleva / Unsplash" }),
-    ).toHaveCount(0);
-    await page.getByRole("button", { name: "Eibsee", exact: true }).click();
-    await expect(page.getByTestId("focus-media")).toBeVisible();
-    await expect
-      .poll(() =>
-        page
-          .getByTestId("focus-media")
-          .evaluate((image: HTMLImageElement) => image.naturalWidth),
-      )
-      .toBeGreaterThan(0);
-  });
-
-  test("bundled Germany views remain available when the media service is unavailable", async ({
+  test("media service stays unused even if unavailable for non-owner goals", async ({
     page,
   }) => {
     await page.route("**/api/motivation-media**", (route) => route.abort());
     await seed(page);
     await page.goto("/motivation");
-    await expect(page.getByTestId("focus-scene-category")).toContainText(
-      "Bavaria, Germany",
-    );
+    await expect(page.getByTestId("focus-personal-banner")).toBeVisible();
     await expect(page.getByTestId("goal-why")).toContainText("Canada");
-    await expect
-      .poll(() =>
-        page
-          .getByTestId("focus-media")
-          .evaluate((image: HTMLImageElement) => image.naturalWidth),
-      )
-      .toBeGreaterThan(0);
+    await expect(page.getByTestId("focus-goal")).toHaveText(
+      "Relocate to Canada",
+    );
     await expect(
-      page.getByRole("link", { name: "Open Roadmap", exact: true }),
+      page.getByRole("link", { name: "Review goal", exact: true }),
     ).toBeVisible();
   });
 
@@ -190,28 +115,15 @@ test.describe("goal motivation", () => {
       );
       await expect(
         page.getByRole("link", { name: "Open Roadmap", exact: true }),
-      ).toBeVisible();
+      ).toHaveAttribute("href", "/roadmap?view=opportunities");
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
-      const visual = page.locator(".germany-gallery__image");
-      const bounds = await visual.boundingBox();
-      const parent = await visual.locator("..").boundingBox();
-      expect(bounds!.height).toBeGreaterThanOrEqual(180);
+      const banner = page.getByTestId("focus-personal-banner");
+      const bounds = await banner.boundingBox();
+      const parent = await banner.locator("..").boundingBox();
+      expect(bounds!.height).toBeGreaterThanOrEqual(120);
       expect(bounds!.width).toBeLessThanOrEqual(parent!.width);
-      if (width <= 390) {
-        const choices = await page
-          .getByRole("group", { name: "Choose a Germany view" })
-          .getByRole("button")
-          .all();
-        const rows = [];
-        for (const choice of choices) {
-          const button = await choice.boundingBox();
-          expect(button!.height).toBeGreaterThanOrEqual(44);
-          rows.push(button!.y);
-        }
-        expect(new Set(rows).size).toBe(1);
-      }
 
       const action = await page
         .getByRole("link", { name: "Open Roadmap", exact: true })

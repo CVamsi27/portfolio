@@ -1,12 +1,16 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
 import { useCareerWorkflow } from "@/lib/career-workflow-store";
 import { nextCareerActions } from "@/lib/career-workflow";
 import "@/app/career-workflow.css";
 import "@/app/career-desk.css";
 
 export default function CareerNextActions({ date }: { date: string }) {
+  const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
   const { research, opportunities, activities, enabled } = useCareerWorkflow();
   const [first, ...later] = nextCareerActions(
     research.value,
@@ -18,6 +22,7 @@ export default function CareerNextActions({ date }: { date: string }) {
     (role) => !role.deleted,
   );
   if (!enabled && !hasResearch) return null;
+  if (!isOwner && !hasResearch) return null;
   const role = first ? research.value[first.opportunityId] : undefined;
   const fit = role?.fit[0];
   const question = role?.questions[0] ?? role?.gaps[0];
@@ -34,7 +39,9 @@ export default function CareerNextActions({ date }: { date: string }) {
             Career next actions
           </h2>
           <p className="text-xs text-muted-foreground">
-            Phase 0 Sprint · 23 Nov – 4 Dec 2026
+            {isOwner
+              ? "Phase 0 Sprint · 23 Nov – 4 Dec 2026"
+              : "Active opportunity queue"}
           </p>
         </div>
         <Link

@@ -24,6 +24,8 @@ import {
   PERSONAL_TOOLS_NAV,
   type PersonalNavItem,
 } from "@/lib/personal-nav";
+import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
 import { useGoalState, useTodos } from "@/lib/tracker-store";
 import { useSyncedStorage } from "@/lib/use-synced-storage";
 import { GOAL_CATEGORIES } from "@/lib/user-prefs";
@@ -72,7 +74,7 @@ const EXTRA_NAV = [
     id: "goals",
     href: "/goal",
     title: "Goals & milestones",
-    subtitle: "Track career milestones and daily target metrics",
+    subtitle: "Track personal milestones and daily target metrics",
     icon: Target,
     keywords: ["goal", "goals", "milestones", "target"],
   },
@@ -80,9 +82,9 @@ const EXTRA_NAV = [
     id: "health-connections",
     href: "/health?view=connections",
     title: "Google Health Connect setup",
-    subtitle: "Pair Android companion or import Health Connect JSON",
+    subtitle: "Pair Android Health Connect, iPhone Apple Health Shortcuts, or JSON archive",
     icon: Activity,
-    keywords: ["google health", "health connect", "android", "pair", "sync"],
+    keywords: ["google health", "health connect", "apple health", "android", "iphone", "pair", "sync"],
   },
   {
     id: "study-bible",
@@ -96,7 +98,7 @@ const EXTRA_NAV = [
     id: "log",
     href: "/log",
     title: "Quick capture",
-    subtitle: "Add a task, career note, or daily reflection",
+    subtitle: "Add a task, note, goal metric, or daily reflection",
     icon: Plus,
     keywords: ["log", "capture", "note", "task", "reflection"],
   },
@@ -104,7 +106,7 @@ const EXTRA_NAV = [
     id: "detailed-review",
     href: "/review",
     title: "Weekly review",
-    subtitle: "Funnel scoreboard, lessons & Monday priorities",
+    subtitle: "Weekly summary, lessons & upcoming priorities",
     icon: BookOpen,
     keywords: ["review", "reflection", "journal", "weekly"],
   },
@@ -115,6 +117,8 @@ export default function useNovaCommands(): {
   captureItems: CaptureItem[];
 } {
   const router = useRouter();
+  const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
   const { resolvedTheme: theme, setTheme } = useTheme();
   const { value: todos } = useTodos();
   const { value: goal } = useGoalState();
@@ -178,7 +182,11 @@ export default function useNovaCommands(): {
       category: "Navigation",
       title: NAV_TITLES[entry.id] ?? entry.label,
       subtitle:
-        NAV_SUBTITLES[entry.id] ?? entry.description ?? "Open workspace view",
+        entry.id === "roadmap" && !isOwner
+          ? "Opportunities, interview practice & weekly review"
+          : entry.id === "review" && !isOwner
+            ? "Goal streaks, focus heatmap & synced health trends"
+            : (NAV_SUBTITLES[entry.id] ?? entry.description ?? "Open workspace view"),
       icon: navIcon(entry),
       keywords: NAV_KEYWORDS[entry.id] ?? [
         entry.label.toLowerCase(),
@@ -187,11 +195,18 @@ export default function useNovaCommands(): {
       run: () => router.push(entry.href),
     }));
 
-    const extras: CommandItem[] = EXTRA_NAV.map((entry) => ({
+    const extras: CommandItem[] = EXTRA_NAV.filter(
+      (entry) => isOwner || entry.id !== "study-bible",
+    ).map((entry) => ({
       id: `nav-${entry.id}`,
       category: "Navigation",
       title: entry.title,
-      subtitle: entry.subtitle,
+      subtitle:
+        entry.id === "detailed-review" && isOwner
+          ? "Funnel scoreboard, lessons & Monday priorities"
+          : entry.id === "health-connections"
+            ? "Pair Android Health Connect, iPhone Shortcuts, or JSON archive"
+            : entry.subtitle,
       icon: entry.icon,
       keywords: [...entry.keywords],
       run: () => router.push(entry.href),
@@ -224,23 +239,25 @@ export default function useNovaCommands(): {
         keywords: ["milestone", category, milestone.title.toLowerCase()],
         run: () => router.push("/goal"),
       })),
-      ...[...(chapters ?? [])]
-        .reverse()
-        .slice(0, 20)
-        .map((chapter) => ({
-          id: `record-chapter-${chapter.chapterId}`,
-          category: "Records" as const,
-          title: chapter.chapterTitle,
-          subtitle: `Mastered · ${chapter.stack}`,
-          icon: BookOpen,
-          keywords: [
-            "study",
-            "chapter",
-            chapter.stack.toLowerCase(),
-            chapter.chapterTitle.toLowerCase(),
-          ],
-          run: () => router.push("/roadmap?view=study"),
-        })),
+      ...(isOwner
+        ? [...(chapters ?? [])]
+            .reverse()
+            .slice(0, 20)
+            .map((chapter) => ({
+              id: `record-chapter-${chapter.chapterId}`,
+              category: "Records" as const,
+              title: chapter.chapterTitle,
+              subtitle: `Mastered · ${chapter.stack}`,
+              icon: BookOpen,
+              keywords: [
+                "study",
+                "chapter",
+                chapter.stack.toLowerCase(),
+                chapter.chapterTitle.toLowerCase(),
+              ],
+              run: () => router.push("/roadmap?view=study"),
+            }))
+        : []),
       ...(archive ?? []).slice(0, 20).map((entry) => ({
         id: `record-library-${entry.id}`,
         category: "Records" as const,
@@ -326,7 +343,7 @@ export default function useNovaCommands(): {
     ];
 
     return [...navigation, ...extras, ...records, ...actions, ...preferences];
-  }, [archive, chapters, goal, router, setTheme, theme, todos]);
+  }, [archive, chapters, goal, isOwner, router, setTheme, theme, todos]);
 
   return { items, captureItems };
 }

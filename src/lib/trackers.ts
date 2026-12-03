@@ -7,33 +7,27 @@ import type { GoalCategory, MotivationStyle, WorkoutSplit } from "./user-prefs";
 export const TRACKER_LINKS = [
   { href: "/hub", label: "Hub", short: "Hub", icon: "hub" },
   {
-    href: "/intermittent-fasting",
-    label: "Fasting",
-    short: "Fast",
-    icon: "timer",
+    href: "/health",
+    label: "Health",
+    short: "Health",
+    icon: "scale",
   },
   {
-    href: "/workout-tracking",
-    label: "Workouts",
-    short: "Gym",
-    icon: "workout",
+    href: "/plan",
+    label: "Plan",
+    short: "Plan",
+    icon: "todo",
   },
   { href: "/goal", label: "Goal", short: "Goal", icon: "flag" },
   { href: "/todo", label: "Todo", short: "Todo", icon: "todo" },
   { href: "/motivation", label: "Motivation", short: "Boost", icon: "flame" },
   { href: "/archive", label: "Archive", short: "Archive", icon: "archive" },
-  {
-    href: "/weight-loss",
-    label: "Weight Loss",
-    short: "Weight",
-    icon: "scale",
-  },
   { href: "/share", label: "Sharing", short: "Share", icon: "share" },
   { href: "/settings", label: "Settings", short: "More", icon: "settings" },
 ] as const;
 
 export const TRACKER_PRIMARY_LINKS = TRACKER_LINKS.filter((link) =>
-  ["/hub", "/todo", "/goal", "/weight-loss"].includes(link.href),
+  ["/hub", "/todo", "/goal", "/health"].includes(link.href),
 );
 
 export const TRACKER_SECONDARY_LINKS = TRACKER_LINKS.filter(
@@ -1113,10 +1107,10 @@ export const GOAL_MILESTONES: Record<GoalCategory, string[]> = {
     "Review what is working and adjust",
   ],
   relocation: [
-    "Recognized university degree (Anabin H+ confirmation)",
+    "Verify credentials and relocation eligibility requirements",
     "Concrete job offer from a target-country entity",
     "Minimum salary meeting the visa threshold",
-    "Full Stack Tech Stack specification (matching position description)",
+    "Prepare relocation documents, housing plan, and transition budget",
   ],
   fitness: [
     "Set baseline measurements (weight, body fat, key lifts)",
@@ -1160,7 +1154,7 @@ export const GOAL_SNIPPETS: Record<GoalCategory, (hub?: string) => string> = {
   general: () =>
     `Daily progress: ${new Date().toLocaleDateString("en-US")} — One useful move is enough to keep the sequence alive. Notice what works, then return tomorrow.`,
   relocation: (hub) =>
-    `Hallo! I'm a Full Stack Engineer specializing in TypeScript (React, Node, NestJS, PostgreSQL). I love the tech ecosystem in ${hub ?? "your city"} and notice your team is scaling up. Would love to connect and share how my background aligns with your current architecture needs. Vielen Dank!`,
+    `Hi! I'm planning a move to ${hub ?? "your city"} and exploring opportunities where my experience can contribute to your team. I'd love to connect and learn more about your upcoming priorities.`,
   fitness: () =>
     `Training update: ${new Date().toLocaleDateString("en-US")} — Every rep counts. Every session compounds. The version of me that shows up today is building the version of me that wins tomorrow.`,
   weightloss: () =>

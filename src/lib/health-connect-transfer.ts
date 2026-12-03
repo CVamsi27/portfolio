@@ -9,6 +9,7 @@ const VALID_TYPES: readonly HealthRecordType[] = [
   "sleep",
   "exercise",
   "active_calories",
+  "calories_consumed",
   "hydration",
   "resting_hr",
 ];
@@ -32,6 +33,10 @@ export type TransferRecord = {
   measurementKind?: string;
   activityType?: string;
   title?: string;
+  proteinGrams?: number;
+  carbsGrams?: number;
+  fatGrams?: number;
+  mealBreakdown?: Record<string, number>;
 };
 export type HealthArchive = {
   format: "nova-health-connect";
@@ -57,6 +62,10 @@ const fields = [
   "measurementKind",
   "activityType",
   "title",
+  "proteinGrams",
+  "carbsGrams",
+  "fatGrams",
+  "mealBreakdown",
 ];
 const day = (v: unknown): v is string =>
   typeof v === "string" &&
@@ -113,7 +122,33 @@ export function parseHealthArchive(value: unknown): HealthArchive {
       (r.title !== undefined && !text(r.title, 120)) ||
       (r.zoneOffsetSeconds !== undefined &&
         (!Number.isInteger(r.zoneOffsetSeconds) ||
-          Math.abs(r.zoneOffsetSeconds) > 64800))
+          Math.abs(r.zoneOffsetSeconds) > 64800)) ||
+      (r.proteinGrams !== undefined &&
+        (!Number.isFinite(r.proteinGrams) ||
+          r.proteinGrams < 0 ||
+          r.proteinGrams > 5000)) ||
+      (r.carbsGrams !== undefined &&
+        (!Number.isFinite(r.carbsGrams) ||
+          r.carbsGrams < 0 ||
+          r.carbsGrams > 5000)) ||
+      (r.fatGrams !== undefined &&
+        (!Number.isFinite(r.fatGrams) ||
+          r.fatGrams < 0 ||
+          r.fatGrams > 5000)) ||
+      (r.mealBreakdown !== undefined &&
+        (!r.mealBreakdown ||
+          typeof r.mealBreakdown !== "object" ||
+          Array.isArray(r.mealBreakdown) ||
+          Object.entries(r.mealBreakdown).some(
+            ([k, v]) =>
+              !["breakfast", "lunch", "snack", "dinner", "unknown"].includes(
+                k,
+              ) ||
+              typeof v !== "number" ||
+              !Number.isFinite(v) ||
+              v < 0 ||
+              v > 50000,
+          )))
     )
       throw Error("Invalid health archive record. Nothing was restored.");
     if (
@@ -126,6 +161,8 @@ export function parseHealthArchive(value: unknown): HealthArchive {
       (r.type === "sleep" && (r.unit !== "minutes" || r.value > 2880)) ||
       (r.type === "exercise" && (r.unit !== "minutes" || r.value > 1440)) ||
       (r.type === "active_calories" &&
+        (r.unit !== "kcal" || r.value > 50000)) ||
+      (r.type === "calories_consumed" &&
         (r.unit !== "kcal" || r.value > 50000)) ||
       (r.type === "hydration" && (r.unit !== "ml" || r.value > 50000)) ||
       (r.type === "resting_hr" &&

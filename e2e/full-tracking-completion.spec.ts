@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { seed, todayKey } from "./helpers";
+const futureKey = (daysAhead: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  return d.toISOString().slice(0, 10);
+};
 const task = {
   id: "planned",
   text: "Build the shipping feature",
@@ -17,7 +22,7 @@ test("task deletion and completed cleanup offer undo, and dates are editable", a
   await page.getByText(task.text, { exact: true }).click();
   await page
     .getByLabel("Due date for Build the shipping feature")
-    .fill("2026-12-01");
+    .fill(futureKey(10));
   await page.getByText("Filters", { exact: true }).click();
   await page.getByLabel("Task dates").selectOption("upcoming");
   await expect(page.getByText(task.text, { exact: true })).toBeVisible();
@@ -96,32 +101,35 @@ test("study sessions stay visible across routes and use the same active record",
   );
   expect(record).toMatchObject({ version: 1, current: null });
 });
-test("Review includes saved study, water, movement and body records without inventing values", async ({
+test("Review includes saved focus, tasks, goals and read-only health charts without manual logging", async ({
   page,
 }) => {
+  const today = todayKey();
+  const timestamp = Date.parse(`${today}T09:00:00Z`);
   await seed(page, {
-    "vk:study:completed_chapters": [
+    "vk:focus:sessions": [
       {
-        chapterId: "one",
-        chapterTitle: "Database design",
-        stack: "Backend",
-        day: 1,
-        date: todayKey(),
-        completedAt: new Date().toISOString(),
-        durationMinutes: 18,
-        distractions: 0,
-        notes: "",
+        id: "focus-1",
+        label: "Deep architecture work",
+        mode: "timed",
+        plannedMinutes: 25,
+        startedAt: timestamp - 25 * 60_000,
+        endedAt: timestamp,
+        durationMinutes: 25,
+        status: "completed",
+        createdAt: timestamp,
       },
     ],
-    "vk:fasting:water": { [todayKey()]: 3 },
-    "vk:weight-loss": {
-      entries: { [todayKey()]: { weightKg: 70, updatedAt: 1 } },
-      recoveryByDay: {},
-    },
-    "vk:workouts": {
-      [todayKey()]: {
-        squat: { done: true, sets: [{ reps: 5, weightKg: 40 }] },
+    "vk:todos": [
+      {
+        ...task,
+        done: true,
+        completedAt: timestamp,
       },
+    ],
+    "vk:goal": {
+      metricByDay: { [today]: 4 },
+      milestonesByCategory: {},
     },
   });
   await page.goto("/review");
@@ -135,31 +143,36 @@ test("Review includes saved study, water, movement and body records without inve
   await expect(
     page.getByRole("heading", { name: "Daily reflection" }),
   ).toBeVisible();
-  await page.goto("/dashboard?view=work&metric=learning");
-  await page
-    .getByRole("combobox", { name: "Metric", exact: true })
-    .selectOption("study");
+  await page.goto("/dashboard?view=work&metric=focus");
   await page.getByText("View dated readings", { exact: true }).click();
   await expect(
     page
       .getByTestId("progress-chart")
-      .getByRole("row", { name: new RegExp(todayKey()) }),
-  ).toContainText("18");
-  await page.goto("/dashboard?view=health&metric=wellbeing");
-  await page.getByText("View dated readings", { exact: true }).click();
-  await expect(
-    page
-      .getByTestId("progress-chart")
-      .getByRole("row", { name: new RegExp(todayKey()) }),
-  ).toContainText("3");
+      .getByRole("row", { name: new RegExp(today) }),
+  ).toContainText("25");
   await page
     .getByRole("combobox", { name: "Metric", exact: true })
-    .selectOption("weight");
+    .selectOption("tasks");
   await expect(
     page
       .getByTestId("progress-chart")
-      .getByRole("row", { name: new RegExp(todayKey()) }),
-  ).toContainText("70");
+      .getByRole("row", { name: new RegExp(today) }),
+  ).toContainText("1");
+  await page
+    .getByRole("combobox", { name: "Metric", exact: true })
+    .selectOption("goal");
+  await expect(
+    page
+      .getByTestId("progress-chart")
+      .getByRole("row", { name: new RegExp(today) }),
+  ).toContainText("4");
+  await page.goto("/dashboard?view=health");
+  await expect(
+    page.getByText("Calories consumed vs budget", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Exercise minutes", { exact: true }),
+  ).toBeVisible();
 });
 
 test("invalid active-session backups fail before changing any records", async ({

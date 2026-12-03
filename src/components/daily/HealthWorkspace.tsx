@@ -13,15 +13,19 @@ import {
   RefreshCw,
   Scale,
   Smartphone,
+  Utensils,
   WifiOff,
 } from "lucide-react";
 import { useUserPrefs } from "@/lib/user-prefs";
 import { useNow } from "@/lib/tracker-store";
+import { useNutrition } from "@/lib/nutrition-store";
+import { nutritionTargetsForDate } from "@/lib/nutrition-program";
 import { zonedDate } from "@/lib/routine-reminders";
 import { displayWeight } from "@/lib/health";
 import { calendarZone, validDay } from "@/lib/day-plan";
 import { useHealthConnectSummary } from "@/lib/use-health-connect-summary";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import DaySelector from "./DaySelector";
 import HealthConnections from "@/components/health/HealthConnections";
 import PageHeader from "@/components/trackers/PageHeader";
@@ -43,7 +47,7 @@ function fmtHours(mins: number) {
 export default function HealthWorkspace() {
   const params = useSearchParams();
   const router = useRouter();
-  const { prefs } = useUserPrefs();
+  const { prefs, setPrefs } = useUserPrefs();
   const now = useNow(30000);
   const today = zonedDate(now, calendarZone(prefs.timeZone));
   const date = validDay(params.get("date")) ? params.get("date")! : today;
@@ -53,6 +57,20 @@ export default function HealthWorkspace() {
   const retiredNotice = params.get("notice") === "retired-manual";
 
   const [range, setRange] = useState<7 | 30 | 90>(30);
+  const nutrition = useNutrition();
+  const stepGoal = prefs.stepGoal ?? STEP_GOAL;
+  const legacyBudget = Math.round(
+    nutritionTargetsForDate(
+      nutrition.programs.value,
+      date,
+      nutrition.targets.value,
+    ).targets.energy?.amount ?? 2000,
+  );
+  const calorieBudget = Math.round(prefs.calorieBudget ?? legacyBudget);
+  const [targetsOpen, setTargetsOpen] = useState(false);
+  const [stepDraft, setStepDraft] = useState("");
+  const [budgetDraft, setBudgetDraft] = useState("");
+  const [targetNotice, setTargetNotice] = useState("");
   const health = useHealthConnectSummary(
     view === "history" ? 30 : range,
     date,
@@ -103,6 +121,12 @@ export default function HealthWorkspace() {
     value: pt.value,
   }));
 
+  const caloriesConsumedBars = health.progress.calories_consumed.map((pt) => ({
+    label: shortProgressDate(pt.date),
+    date: pt.date,
+    value: pt.value,
+  }));
+
   const historyRows = [...health.progress.steps]
     .map((pt, idx) => ({
       date: pt.date,
@@ -111,6 +135,7 @@ export default function HealthWorkspace() {
       weight: health.progress.weight[idx]?.value ?? null,
       exercise: health.progress.exercise[idx]?.value ?? null,
       calories: health.progress.active_calories[idx]?.value ?? null,
+      caloriesConsumed: health.progress.calories_consumed[idx]?.value ?? null,
       hydration: health.progress.hydration[idx]?.value ?? null,
       restingHr: health.progress.resting_hr[idx]?.value ?? null,
     }))
@@ -121,6 +146,7 @@ export default function HealthWorkspace() {
         row.weight !== null ||
         row.exercise !== null ||
         row.calories !== null ||
+        row.caloriesConsumed !== null ||
         row.hydration !== null ||
         row.restingHr !== null,
     )
@@ -130,9 +156,9 @@ export default function HealthWorkspace() {
     <div className="daily-workspace space-y-6" data-testid="health-workspace">
       <PageHeader
         compact
-        eyebrow="Google Health Connect"
+        eyebrow="Google Health Connect & Apple Health"
         title="Health"
-        subtitle="Read-only daily metrics synced automatically from Google Health Connect."
+        subtitle="Read-only daily vitals, sleep stages, workouts, and nutrition calories synced automatically from Google Health Connect or Apple Health."
         context={
           <DaySelector
             date={date}
@@ -151,8 +177,8 @@ export default function HealthWorkspace() {
         >
           Manual food, water, exercise, fasting, and weigh-in forms have been
           removed. All health tracking here syncs automatically from{" "}
-          <strong>Google Health Connect</strong>. Historical records remain
-          exportable in{" "}
+          <strong>Google Health Connect</strong> or{" "}
+          <strong>Apple Health</strong>. Historical records remain exportable in{" "}
           <Link href="/settings?view=data" className="text-primary underline">
             Settings → Data
           </Link>
@@ -162,7 +188,7 @@ export default function HealthWorkspace() {
 
       {/* Connection Status Banner */}
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/90 px-4 py-3.5">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1">
           {health.connectedDevice ? (
             <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
               <CheckCircle2 className="h-5 w-5" />
@@ -173,24 +199,43 @@ export default function HealthWorkspace() {
             </span>
           )}
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground truncate">
-              {health.connectedDevice
-                ? `Connected: ${health.connectedDevice.label}`
-                : "Connect Google Health Connect"}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-foreground truncate">
+                {health.connectedDevice
+                  ? `Connected: ${health.connectedDevice.label}`
+                  : "Connect Google Health Connect or Apple Health"}
+              </p>
+              <span className="rounded-md border border-border/70 bg-background/60 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                Read-only sync
+              </span>
+            </div>
             <p className="text-xs text-muted-foreground">
               {health.connectedDevice
                 ? health.connectedDevice.lastSyncAt
                   ? `Last synced ${new Date(health.connectedDevice.lastSyncAt).toLocaleString()}`
-                  : "Paired — open NOVA Health Sync on your Android phone and tap Sync now."
-                : "Pair your Android phone (or import a Health Connect JSON export) to populate daily steps, sleep, workouts, and weight."}
+                  : "Paired — open NOVA Health Sync on Android or run your iPhone Apple Health shortcut."
+                : "Pair your Android phone or generate an iPhone Apple Health shortcut token to populate steps, sleep, workouts, food calories, and weight."}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
+            className="min-h-10"
+            onClick={() => {
+              setStepDraft(String(stepGoal));
+              setBudgetDraft(String(calorieBudget));
+              setTargetNotice("");
+              setTargetsOpen((o) => !o);
+            }}
+          >
+            Targets
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="min-h-10"
             onClick={health.refresh}
             disabled={health.loading}
           >
@@ -202,7 +247,7 @@ export default function HealthWorkspace() {
           {view !== "connections" && (
             <Link
               href={`/health?view=connections&date=${date}`}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
             >
               <Smartphone className="h-3.5 w-3.5" />
               {health.connectedDevice ? "Manage device" : "Pair device"}
@@ -210,6 +255,64 @@ export default function HealthWorkspace() {
           )}
         </div>
       </section>
+
+      {targetsOpen && (
+        <section className="rounded-2xl border border-border/70 bg-card/90 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-semibold">
+              Daily Health Targets (targets only — metrics sync automatically)
+            </h2>
+            {targetNotice && (
+              <span role="status" className="text-xs text-emerald-500">
+                {targetNotice}
+              </span>
+            )}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3 items-end">
+            <label className="text-xs font-medium space-y-1">
+              <span>Step goal</span>
+              <Input
+                type="number"
+                min={1000}
+                max={100000}
+                value={stepDraft}
+                onChange={(e) => setStepDraft(e.target.value)}
+              />
+            </label>
+            <label className="text-xs font-medium space-y-1">
+              <span>Daily calorie budget (kcal)</span>
+              <Input
+                type="number"
+                min={800}
+                max={10000}
+                value={budgetDraft}
+                onChange={(e) => setBudgetDraft(e.target.value)}
+              />
+            </label>
+            <Button
+              type="button"
+              onClick={() => {
+                const nextSteps = Math.max(
+                  1000,
+                  Math.min(100000, Number(stepDraft) || STEP_GOAL),
+                );
+                const nextBudget = Math.max(
+                  800,
+                  Math.min(10000, Number(budgetDraft) || 2000),
+                );
+                setPrefs({
+                  ...prefs,
+                  stepGoal: nextSteps,
+                  calorieBudget: nextBudget,
+                });
+                setTargetNotice("Health targets saved.");
+              }}
+            >
+              Save targets
+            </Button>
+          </div>
+        </section>
+      )}
 
       <nav className="workspace-views" aria-label="Health views">
         {(
@@ -270,6 +373,7 @@ export default function HealthWorkspace() {
                     <th className="py-2 pr-4 font-medium">Sleep</th>
                     <th className="py-2 pr-4 font-medium">Exercise</th>
                     <th className="py-2 pr-4 font-medium">Active kcal</th>
+                    <th className="py-2 pr-4 font-medium">Food kcal</th>
                     <th className="py-2 pr-4 font-medium">Weight</th>
                     <th className="py-2 font-medium">Resting HR</th>
                   </tr>
@@ -297,6 +401,11 @@ export default function HealthWorkspace() {
                       <td className="py-2.5 pr-4">
                         {row.calories !== null
                           ? `${Math.round(row.calories)} kcal`
+                          : "—"}
+                      </td>
+                      <td className="py-2.5 pr-4">
+                        {row.caloriesConsumed !== null
+                          ? `${Math.round(row.caloriesConsumed)} kcal`
                           : "—"}
                       </td>
                       <td className="py-2.5 pr-4">
@@ -333,11 +442,11 @@ export default function HealthWorkspace() {
               sublabel={
                 health.summary.avgSteps !== null
                   ? `${range}d avg: ${Math.round(health.summary.avgSteps).toLocaleString()}`
-                  : `Goal: ${STEP_GOAL.toLocaleString()} steps`
+                  : `Goal: ${stepGoal.toLocaleString()} steps`
               }
               progress={{
                 current: health.summary.todaySteps ?? 0,
-                target: STEP_GOAL,
+                target: stepGoal,
                 unit: "steps",
               }}
               ring
@@ -424,45 +533,71 @@ export default function HealthWorkspace() {
             />
           </section>
 
-          {/* Optional Extended Vitals Row (Active Calories, Hydration, Resting HR) */}
-          {(health.summary.todayActiveCalories !== null ||
-            health.summary.todayHydrationMl !== null ||
-            health.summary.todayRestingHr !== null) && (
-            <section className="grid gap-4 sm:grid-cols-3">
-              {health.summary.todayActiveCalories !== null && (
+          {/* Calorie Budget + Extended Vitals Row (Calories Consumed, Active Calories, Hydration, Resting HR) */}
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {(() => {
+              const consumed = health.summary.todayCaloriesConsumed;
+              const remaining =
+                consumed !== null ? Math.round(calorieBudget - consumed) : null;
+              return (
                 <MetricRingCard
-                  label="Active calories"
-                  value={`${Math.round(health.summary.todayActiveCalories)} kcal`}
-                  sublabel="Health Connect daily aggregate"
-                  tone="amber"
-                  icon={<Flame className="h-4 w-4" />}
-                />
-              )}
-              {health.summary.todayHydrationMl !== null && (
-                <MetricRingCard
-                  label="Synced hydration"
-                  value={`${(health.summary.todayHydrationMl / 1000).toFixed(1)} L`}
-                  sublabel={`${Math.round(health.summary.todayHydrationMl)} ml via Health Connect`}
+                  label="Calories vs budget"
+                  value={
+                    consumed !== null
+                      ? `${Math.round(consumed).toLocaleString()} / ${calorieBudget.toLocaleString()}`
+                      : `— / ${calorieBudget.toLocaleString()}`
+                  }
+                  sublabel={
+                    remaining !== null
+                      ? remaining >= 0
+                        ? `${remaining.toLocaleString()} kcal left today`
+                        : `Over budget by ${Math.abs(remaining).toLocaleString()} kcal`
+                      : "Synced via Health Connect food apps"
+                  }
                   progress={{
-                    current: health.summary.todayHydrationMl,
-                    target: 2500,
-                    unit: "ml",
+                    current: consumed ?? 0,
+                    target: calorieBudget,
+                    unit: "kcal",
                   }}
-                  tone="sky"
-                  icon={<Droplets className="h-4 w-4" />}
+                  ring
+                  tone={remaining !== null && remaining < 0 ? "rose" : "amber"}
+                  icon={<Utensils className="h-4 w-4" />}
                 />
-              )}
-              {health.summary.todayRestingHr !== null && (
-                <MetricRingCard
-                  label="Resting heart rate"
-                  value={`${Math.round(health.summary.todayRestingHr)} bpm`}
-                  sublabel="Synced from wearable via Health Connect"
-                  tone="rose"
-                  icon={<HeartPulse className="h-4 w-4" />}
-                />
-              )}
-            </section>
-          )}
+              );
+            })()}
+            {health.summary.todayActiveCalories !== null && (
+              <MetricRingCard
+                label="Active calories"
+                value={`${Math.round(health.summary.todayActiveCalories)} kcal`}
+                sublabel="Health Connect daily aggregate"
+                tone="amber"
+                icon={<Flame className="h-4 w-4" />}
+              />
+            )}
+            {health.summary.todayHydrationMl !== null && (
+              <MetricRingCard
+                label="Synced hydration"
+                value={`${(health.summary.todayHydrationMl / 1000).toFixed(1)} L`}
+                sublabel={`${Math.round(health.summary.todayHydrationMl)} ml via Health Connect`}
+                progress={{
+                  current: health.summary.todayHydrationMl,
+                  target: 2500,
+                  unit: "ml",
+                }}
+                tone="sky"
+                icon={<Droplets className="h-4 w-4" />}
+              />
+            )}
+            {health.summary.todayRestingHr !== null && (
+              <MetricRingCard
+                label="Resting heart rate"
+                value={`${Math.round(health.summary.todayRestingHr)} bpm`}
+                sublabel="Synced from wearable via Health Connect"
+                tone="rose"
+                icon={<HeartPulse className="h-4 w-4" />}
+              />
+            )}
+          </section>
 
           {/* Range Toolbar + Multi-Chart Graphs Grid */}
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -500,8 +635,8 @@ export default function HealthWorkspace() {
                 subtitle="Google Health Connect priority aggregate"
                 data={stepsBars}
                 unit="steps"
-                goal={STEP_GOAL}
-                goalLabel="8k goal"
+                goal={stepGoal}
+                goalLabel={`${(stepGoal / 1000).toFixed(1).replace(/\.0$/, "")}k goal`}
                 barColor="fill-emerald-500"
                 emptyCopy="No synced steps in this range. Connect your Android phone under Google Health setup."
                 headerAction={
@@ -563,13 +698,34 @@ export default function HealthWorkspace() {
             <section className="min-w-0 rounded-2xl border border-border/70 bg-card/90 p-5">
               <MultiSeriesBarChart
                 title="Exercise minutes"
-                subtitle="Workouts synced from Google Health Connect"
+                subtitle="Workouts synced from Health Connect or Apple Health"
                 data={exerciseBars}
                 unit="min"
                 goal={EXERCISE_GOAL_MINS}
                 goalLabel="45m target"
                 barColor="fill-amber-500"
                 emptyCopy="No synced exercise sessions in this range yet."
+                headerAction={
+                  <Link
+                    href={`/health?view=connections&date=${date}`}
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    Set up →
+                  </Link>
+                }
+              />
+            </section>
+
+            <section className="min-w-0 rounded-2xl border border-border/70 bg-card/90 p-5 lg:col-span-2">
+              <MultiSeriesBarChart
+                title="Food calories vs budget"
+                subtitle="Nutrition intake synced from Health Connect / Apple Health compared against your daily budget"
+                data={caloriesConsumedBars}
+                unit="kcal"
+                goal={calorieBudget}
+                goalLabel={`${calorieBudget.toLocaleString()} kcal budget`}
+                barColor="fill-rose-500"
+                emptyCopy="No synced nutrition calories in this range yet. Enable Nutrition sync on Android Health Connect or iPhone Apple Health."
                 headerAction={
                   <Link
                     href={`/health?view=connections&date=${date}`}

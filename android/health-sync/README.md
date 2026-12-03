@@ -1,51 +1,46 @@
-# NOVA Health Sync (Android companion)
+# NOVA Android Companion & Home Screen Widget Suite
 
-A read-only foreground Android app for NOVA's Health Connect integration. It requests **only weight, steps and sleep reads**, uses Android Keystore AES-GCM for the random 32-byte device credential, and does not use Google passwords, website session tokens or write permissions. Android backup is disabled.
+Read-only Google Health Connect companion, live changing timetable & link widgets, 2pm/6pm/9pm meal logging reminders, and personal goals/motivation machine for `personal.buildora.work`.
 
-## Build and install
+Uses Android Keystore AES-GCM for the random 32-byte device credential (no Google passwords, website session tokens, or Health Connect write permissions). Android backup is disabled.
 
-Use JDK 17, Android SDK platform 36 and build-tools 35, and the committed Gradle wrapper:
+## Home Screen Widgets
+
+1. **NOVA Command Center (`4×4`)** — Live NOW/NEXT timetable card with countdown, progress bar & `Open ↗` link CTA; Steps & Calories Consumed vs Budget bars; `2p Lunch` / `6p Snacks` / `9p Dinner` status pills; scrollable list of upcoming blocks, quick links & open NOVA tasks; plus `+1` goal counter and `Boost ↻` quote rotation.
+2. **NOVA Live Timetable (`4×3`)** — Current block countdown + progress bar + clickable links & remaining daily schedule.
+3. **NOVA Health & Calories (`4×2`)** — Daily Steps vs goal, Calories Consumed vs Budget (with remaining/over kcal), Sleep/Active Burn/Weight strip, and interactive `2p Lunch` / `6p Snacks` / `9p Dinner` meal logging pills.
+4. **NOVA Goals & Boost (`4×2`)** — North Star Goal, consecutive-day streak badge, milestone progress bar, `+1` daily metric button (syncs to NOVA), and rotating motivation deck.
+
+Pin any widget in one tap from the **Today** tab inside the app, or long-press your Android home screen → **Widgets → NOVA**.
+
+## Meal Logging Reminders (2:00 PM · 6:00 PM · 9:00 PM)
+
+- Scheduled daily via `AlarmManager` (defaulting to **14:00 Lunch**, **18:00 Snacks**, **21:00 Dinner**; customizable in the **Health** tab).
+- Before firing a notification, NOVA reads today's `NutritionRecord` entries from **Google Health Connect** and classifies them by `MealType` (or local meal time fallback).
+- If the meal is already logged in Health Connect, no reminder fires. If unlogged, a high-priority notification offers **Log Food** (opens your preferred Health Connect food app), **Snooze 30m**, and **Skip Today**.
+
+## Direct APK Install (No Terminal Required)
+
+Install NOVA directly on any Android 9+ phone without running Gradle or ADB:
+
+1. Open **`https://personal.buildora.work/health?view=connections`** on your phone (or download [`../../public/downloads/nova-companion-android.apk`](../../public/downloads/nova-companion-android.apk) directly).
+2. Tap **Download Android APK** and open the downloaded APK file to install **NOVA**.
+3. Grant **Health Connect** read permissions (including Nutrition), pair with your expiring 16-character code, tap **Sync now**, and pin the widgets on your home screen.
+
+## Optional Contributor Build From Source
+
+If you want to modify and recompile the Android companion from source, use JDK 17, Android SDK platform 36, and build-tools 35:
 
 ```sh
-./gradlew testDebugUnitTest assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest assembleRelease lintDebug
 ```
 
-This debug APK is a development artifact. A signed release APK/Play listing, package signing custody and permission declarations in Play Console are separate release work; no signing keys are committed.
-
-1. Install/update Health Connect (built into Android 14; separate app on supported older devices).
-2. Ensure your source apps write weight, steps and sleep into Health Connect.
-3. Choose **Grant read permissions**, then **Pair with NOVA**.
-4. Sign into `https://personal.buildora.work/health?view=connections`, enter the displayed expiring code and approve the device. No website sign-in credential is entered in this app.
-5. Choose **Check connection**, then **Sync now**. Sync is manual and foreground only. An error remains visible; the successful-sync checkpoint is advanced only after all chunks acknowledge.
-6. Disconnect on the website to revoke uploads immediately. The optional local reset removes this phone's credential and checkpoint, leaving account imports intact.
-
-## Data semantics
-
-- Weight and sleep paginate every read; stable Health Connect IDs make retries idempotent.
-- Reads remain within the last 29 days under the default historical permission window. Steps cover today plus 27 complete local days and use Health Connect **aggregation with user source priorities**, never summing raw overlapping records.
-- Weight dates use the recorded offset when provided. Sleep belongs to its waking date using the recorded end offset; missing offsets fall back to the phone's current zone and are retained as the selected offset.
-- Staged sleep includes sleeping/light/deep/REM intervals, merges overlaps and clips them to the session. Unstaged sleep is explicitly labelled **session duration**. Unknown or uncovered stages are not silently counted as confirmed asleep; unknown-stage sessions are labelled partial-stage-duration.
-- Sleep duration is uploaded in **minutes**; raw stage intervals and source package are retained. Max 2,000 stages per session; an unsupported record produces an error rather than silently dropping stages.
-- A full successful reread compares the prior successful snapshot and emits deletion tombstones for missing (type, source, ID) identities inside a retained 28-day window. Denied or incomplete reads never infer deletion. This is **not** the long-history changes-token implementation: deletion detection outside the foreground window remains pending.
-- Upload chunks contain at most 200 records and stay below 750 KB. Empty windows send one acknowledged empty request, recording the completed check on the server. Partial uploads are retried with the same record IDs. Imported records are separate from manual website entries.
+Then run `pnpm companions:package` from the repository root to refresh [`../../public/downloads/nova-companion-android.apk`](../../public/downloads/nova-companion-android.apk).
 
 ## Server contract
 
-- `POST /api/health-connect/pair` unauthenticated `{deviceId,label,secretDigest}` → `{pairingCode,expiresAt}`. Digest is SHA-256 of raw secret bytes.
-- `GET /api/health-connect/status`, bearer `deviceId.secretBase64url` → `{paired,lastSyncAt}`. Expired/revoked credentials return an explicit error.
-- `POST /api/health-connect/sync` same bearer, `{records:[...]}` → `{count}`.
-- Record: `{id,type,date,value,unit,source,measuredAt,updatedAt,deleted?}`. Types/units: weight/kg, steps/count, sleep/minutes. Optional retained provenance: `zoneOffsetSeconds,startAt,endAt,measurementKind,stages:[{stage,startAt,endAt}]`.
-
-## Verification and release gates
-
-Verified locally on 7 October 2026: `testDebugUnitTest` passed all 10 tests and `assembleDebug` produced `app/build/outputs/apk/debug/app-debug.apk` (package `work.buildora.healthsync`, minSdk 28, targetSdk 35, compileSdk 36). Gradle 8.13 wrapper distribution is pinned by SHA-256. Android `lintDebug` completed with 0 errors and 27 warnings (dependency/target updates and UI localization/accessibility follow-up); its report is `app/build/reports/lint-results-debug.html`. `adb devices` found no attached phone. No phone was connected or used.
-
-JVM tests cover timestamp/date math, overlapping/clipped sleep stages, unstaged duration and raw-byte credential hashing, provider/type-scoped deletion identities, empty-window acknowledgement and payload-aware chunking. Building does not prove real-device permissions, provider aggregation or cloud pairing correctness. Release requires Android 13/14+ permission denial/revocation tests, a real phone comparison of source records and steps, offline/partial upload retry, webpage pairing/revocation, and production database migration/configuration verification. Background scheduling and broad-history change tokens are not enabled.
-
-Official references checked 7 October 2026:
-
-- [Health Connect setup and permissions](https://developer.android.com/health-and-fitness/health-connect/get-started)
-- [Health Connect stable release notes](https://developer.android.com/jetpack/androidx/releases/health-connect) — pinned stable `connect-client:1.1.0`; do not use the guide's alpha dependency implicitly.
-- [Read data and use aggregation for steps](https://developer.android.com/health-and-fitness/health-connect/read-data)
-- [Sleep sessions](https://developer.android.com/health-and-fitness/health-connect/features/sleep-sessions)
+- `POST /api/health-connect/pair` unauthenticated `{deviceId,label,secretDigest}` → `{pairingCode,expiresAt}`.
+- `GET /api/health-connect/status`, bearer `deviceId.secretBase64url` → `{paired,lastSyncAt}`.
+- `POST /api/health-connect/sync` same bearer, `{records:[...]}` → `{count}`. Types: `weight`, `steps`, `sleep`, `exercise`, `active_calories`, `hydration`, `resting_hr`, and `calories_consumed` (with optional macros & `mealBreakdown`).
+- `GET /api/health-connect/widget?date=YYYY-MM-DD&tz=...` same bearer → live timetable with links, open todos, calorie budget, meal checkpoints, goal state, and motivation deck.
+- `POST /api/health-connect/widget` same bearer → quick widget actions (`increment_goal_metric`, `toggle_todo`, `complete_routine`, `add_motivation`).

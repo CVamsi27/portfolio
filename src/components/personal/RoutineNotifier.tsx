@@ -33,14 +33,31 @@ export default function RoutineNotifier() {
       try {
         if (localStorage.getItem(key)) continue;
         localStorage.setItem(key, "seen");
+        const title = names.join(" + ");
         toast({
-          title: names.join(" + "),
+          title,
           description: (
             <Link href="/routine" className="text-primary underline">
-              Due now · log, snooze or skip
+              Due now · open routine
             </Link>
           ),
         });
+        if (
+          typeof window !== "undefined" &&
+          "Notification" in window &&
+          Notification.permission === "granted"
+        ) {
+          void navigator.serviceWorker?.ready
+            .then((reg) =>
+              reg.showNotification(title, {
+                body: "Due now in NOVA · open to review.",
+                tag: key,
+                icon: "/icons/icon-192.png",
+                data: { url: "/routine" },
+              }),
+            )
+            .catch(() => {});
+        }
       } catch {
         /* Reminders remain in checklist if browser storage is unavailable. */
       }

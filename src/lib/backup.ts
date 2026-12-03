@@ -22,6 +22,8 @@ import {
   validCareerTelegramPreferences,
   type CareerTelegramPreferences,
 } from "./career-telegram";
+import { validTimetableBlock } from "./custom-timetable";
+import { validCustomTelegramMessage } from "./user-telegram-schema";
 const SCOPED_KEYS = [
   "career:research",
   "career:opportunities",
@@ -104,6 +106,8 @@ const KEYS = [
   "habits:history",
   "personal:modules",
   "personal:guard-opt-in",
+  "timetable:template",
+  "telegram:messages",
 ] as const;
 
 export type BackupKey = (typeof KEYS)[number];
@@ -449,7 +453,21 @@ function applyValidatedBackup(backup: unknown): ImportReport {
     const valid =
       key === "career:telegram-preferences"
         ? validCareerTelegramPreferences(value)
-        : key === "career:resume-checkpoints"
+        : key === "timetable:template"
+          ? value !== null &&
+            typeof value === "object" &&
+            !Array.isArray(value) &&
+            Object.values(value as Record<string, unknown>).every(
+              validTimetableBlock,
+            )
+          : key === "telegram:messages"
+            ? value !== null &&
+              typeof value === "object" &&
+              !Array.isArray(value) &&
+              Object.values(value as Record<string, unknown>).every(
+                validCustomTelegramMessage,
+              )
+            : key === "career:resume-checkpoints"
           ? value !== null &&
             typeof value === "object" &&
             !Array.isArray(value) &&

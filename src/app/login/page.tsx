@@ -147,8 +147,8 @@ export default function LoginPage() {
                 Access denied
               </h2>
               <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-                This workspace is restricted to approved Google accounts. Choose
-                a different account to continue.
+                Sign in with a verified Google account to open your private
+                NOVA workspace.
               </p>
               <Button
                 className="mt-5 w-full"
@@ -188,11 +188,11 @@ export default function LoginPage() {
               </h2>
               <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
                 {personal
-                  ? "This private workspace is available to approved Google accounts only."
-                  : "Free, no password. Your fasting, workouts, todos, goal board and motivation sync across phone + laptop."}
+                  ? "Sign in with a verified Google account to open your own personalized NOVA workspace."
+                  : "Your timetable, goals, Health Connect insights, reminders, and motivation sync across devices."}
               </p>
               <Button
-                className="mt-5 w-full"
+                className="mt-5 w-full min-h-11"
                 onClick={signIn}
                 disabled={signingIn}
               >
@@ -205,6 +205,11 @@ export default function LoginPage() {
                   "Continue with Google"
                 )}
               </Button>
+              <ul className="mt-5 w-full space-y-1.5 border-t border-border/60 pt-4 text-left text-xs text-muted-foreground">
+                <li>• Account-isolated workspace personalized to your Google sign-in</li>
+                <li>• Custom recurring timetable, quick links &amp; Telegram alerts</li>
+                <li>• Read-only Google Health Connect &amp; Apple Health metrics</li>
+              </ul>
               {!personal && (
                 <p className="mt-3 text-xs text-muted-foreground">
                   Public pages stay open:{" "}

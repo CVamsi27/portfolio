@@ -11,119 +11,32 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-11-05T09:00:00Z"));
 });
 
-test("interview sprint exposes the Nov 23 hiring phases, OSS triage, CTO horizons, checkpoints and proof repos", async ({
-  page,
-}) => {
-  await seed(page);
-  await page.goto("/roadmap?view=interview");
-  const sprint = page.getByTestId("interview-sprint");
-  await expect(sprint).toBeVisible();
-  await expect(sprint).toContainText("23 November 2026");
-  await expect(sprint).toContainText("18 February 2027");
-  await expect(sprint).toContainText("Phase 0");
-  await expect(sprint).toContainText("5-Round Senior Interview Rotation");
-  await expect(sprint).toContainText("Pre-Interview Rapid Cheatsheets");
-  await expect(sprint).toContainText("3-Lane Startup Hiring Funnel");
-  await expect(sprint).toContainText("Open-Source & /repos/*proof* Triage");
-  await expect(sprint).toContainText("Startup-Hiring Upstream OSS Targets");
-  await expect(sprint).toContainText("twentyhq/twenty");
-  await expect(sprint).toContainText("Deployproof");
-  await expect(sprint).toContainText("Langfuse");
-  await expect(sprint).toContainText("Future-Proof Wedge Project Queue");
-  await expect(sprint).toContainText("evalproof");
-  await expect(sprint).toContainText("Future-Proof Engineering Stack");
-  await expect(sprint).toContainText("Retiring as CTO");
-  await expect(sprint).toContainText("Now vs. 12-Month Target Resume Checkpoint");
-  await expect(
-    sprint.getByRole("link", { name: /RLS Rehearsal/ }).first(),
-  ).toHaveAttribute("href", "https://github.com/CVamsi27/rls-rehearsal");
-  await expect(
-    sprint.getByRole("link", { name: /Telegram alerts|Enable daily alerts/i }),
-  ).toHaveAttribute("href", "/settings#telegram-delivery");
-
-  await expect(sprint).toContainText("0 / 8 achieved");
-  await sprint.getByLabel(/Core Role & Production Traffic/i).check();
-  await expect(sprint).toContainText("1 / 8 achieved");
-});
-
-test("the interview sprint is a first-class Career view", async ({ page }) => {
-  await seed(page);
-  await page.goto("/roadmap");
-  await page.getByRole("button", { name: "Interview sprint" }).click();
-  await expect(page).toHaveURL(/view=interview/);
-  await expect(page.getByTestId("interview-sprint")).toBeVisible();
-});
-
-test("legacy career records render object-shaped checklist items", async ({
+test("non-owner sessions isolate owner interview, career and Germany views and land safely in the Opportunity Queue", async ({
   page,
 }) => {
   await seed(page, {
     "vk:career_command_center": {
       version: 1,
-      resumeAnalysis: {
-        strengths: [
-          { item: "Legacy strength", impact: "Ships inspected work", fitScore: 8 },
-        ],
-        gaps: [
-          { item: "Legacy gap", action: "Rehearse the fix", urgency: "high" },
-        ],
-      },
-      targetRoles: {
-        germany: [
-          {
-            company: "Sample GmbH",
-            role: "Product Engineer",
-            fitScore: 8,
-            link: "https://example.com/jobs/1",
-            status: "open",
-            notes: "Legacy record",
-          },
-        ],
-        remote: [],
-      },
-      outreachTemplates: {},
-      germanyChecklist: [],
-      weeklyTargets: {},
-      verificationChecklist: {
-        label: "Release verification",
-        items: [
-          { id: "verify-legacy", text: "Legacy checklist item" },
-          "String checklist item",
-        ],
-      },
-    },
-  });
-  await page.goto("/roadmap?view=career");
-  await expect(
-    page.getByText("That section crashed.", { exact: false }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Release verification" }),
-  ).toBeVisible();
-  await expect(page.getByText("Legacy checklist item")).toBeVisible();
-  await expect(page.getByText("String checklist item")).toBeVisible();
-});
-
-test("the Germany view tolerates a legacy record without target-role arrays", async ({
-  page,
-}) => {
-  await seed(page, {
-    "vk:career_command_center": {
-      version: 1,
-      resumeAnalysis: { strengths: [], gaps: [] },
-      targetRoles: { remote: [] },
+      targetRoles: { germany: [], remote: [] },
       outreachTemplates: {},
       germanyChecklist: [],
       weeklyTargets: {},
     },
   });
-  await page.goto("/roadmap?view=germany");
-  await expect(
-    page.getByText("That section crashed.", { exact: false }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Top Target Companies" }),
-  ).toBeVisible();
+  for (const view of ["interview", "career", "germany"]) {
+    await page.goto(`/roadmap?view=${view}`);
+    await expect(
+      page.getByText("That section crashed.", { exact: false }),
+    ).toHaveCount(0);
+    await expect(page.getByTestId("interview-sprint")).toHaveCount(0);
+    await expect(page.getByTestId("germany-roadmap")).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Top Target Companies" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Career", exact: true }),
+    ).toBeVisible();
+  }
 });
 
 test("backfilled applications keep a later reply's follow-up cleared in the editor", async ({

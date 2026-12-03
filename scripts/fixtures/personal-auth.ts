@@ -4,12 +4,13 @@ import type { AddressInfo } from "node:net";
 export const authUser = (
   email = "cvamsik99@gmail.com",
   provider = "google",
+  emailVerified = true,
 ) => ({
   id: "ac5a22c5-a9c0-4c67-a72e-bebbe9d4ef9f",
   aud: "authenticated",
   role: "authenticated",
   email,
-  email_confirmed_at: "2026-10-11T00:00:00Z",
+  email_confirmed_at: emailVerified ? "2026-10-11T00:00:00Z" : undefined,
   created_at: "2026-10-11T00:00:00Z",
   app_metadata: { provider, providers: [provider] },
   user_metadata: {},
@@ -18,7 +19,7 @@ export const authUser = (
       id: "identity",
       user_id: "ac5a22c5-a9c0-4c67-a72e-bebbe9d4ef9f",
       provider,
-      identity_data: { email, email_verified: true },
+      identity_data: { email, email_verified: emailVerified },
       created_at: "2026-10-11T00:00:00Z",
     },
   ],
@@ -44,8 +45,16 @@ export const sessionCookie = (kind = "allowed", expired = false) =>
 
 export async function startAuthFixture() {
   const requests: string[] = [];
+  const rpcCalls: Array<{ url: string; body: Record<string, unknown> | null }> =
+    [];
   const controls = {
-    deviceOwner: "allowed" as "allowed" | "denied" | "unpaired" | "missing",
+    deviceOwner: "allowed" as
+      | "allowed"
+      | "other"
+      | "unverified"
+      | "denied"
+      | "unpaired"
+      | "missing",
   };
   const server = createServer(async (request, response) => {
     requests.push(request.url ?? "");
@@ -71,12 +80,15 @@ export async function startAuthFixture() {
       response.end(
         JSON.stringify(
           authUser(
-            kind === "denied"
+            kind === "other"
               ? "other@gmail.com"
-              : kind === "srija"
-                ? "srija210v@gmail.com"
-                : "cvamsik99@gmail.com",
+              : kind === "unverified" || kind === "denied"
+                ? "unverified@gmail.com"
+                : kind === "member"
+                  ? "member@example.com"
+                  : "cvamsik99@gmail.com",
             kind === "password" ? "email" : "google",
+            kind !== "unverified" && kind !== "denied",
           ),
         ),
       );
@@ -103,7 +115,13 @@ export async function startAuthFixture() {
       }
       response.end(
         JSON.stringify(
-          authSession(data.auth_code === "denied" ? "denied" : "allowed"),
+          authSession(
+            data.auth_code === "denied" || data.auth_code === "unverified"
+              ? "unverified"
+              : data.auth_code === "other"
+                ? "other"
+                : "allowed",
+          ),
         ),
       );
       return;
@@ -117,9 +135,15 @@ export async function startAuthFixture() {
       response.end(
         JSON.stringify(
           authUser(
-            controls.deviceOwner === "denied"
+            controls.deviceOwner === "other"
               ? "other@gmail.com"
-              : "cvamsik99@gmail.com",
+              : controls.deviceOwner === "denied" ||
+                  controls.deviceOwner === "unverified"
+                ? "unverified@gmail.com"
+                : "cvamsik99@gmail.com",
+            "google",
+            controls.deviceOwner !== "denied" &&
+              controls.deviceOwner !== "unverified",
           ),
         ),
       );
@@ -139,6 +163,15 @@ export async function startAuthFixture() {
       return;
     }
     if (request.url?.startsWith("/rest/v1/rpc/health_connect_")) {
+      let bodyText = "";
+      for await (const chunk of request) bodyText += chunk;
+      let parsedBody: Record<string, unknown> | null = null;
+      try {
+        parsedBody = bodyText
+          ? (JSON.parse(bodyText) as Record<string, unknown>)
+          : null;
+      } catch {}
+      rpcCalls.push({ url: request.url, body: parsedBody });
       response.end(
         JSON.stringify({
           paired: controls.deviceOwner !== "unpaired",
@@ -155,6 +188,7 @@ export async function startAuthFixture() {
   return {
     url,
     requests,
+    rpcCalls,
     controls,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };

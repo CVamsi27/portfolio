@@ -1,0 +1,36 @@
+{
+  "version": "0.2.0",
+  "generatedAt": "2026-12-03T14:39:58.962Z",
+  "packages": {
+    "androidApk": {
+      "filename": "nova-companion-android.apk",
+      "href": "/downloads/nova-companion-android.apk",
+      "bytes": 3234090,
+      "sha256": "d540acd3fa8257db5cb2c94758be1a3f8a8e918eb08c55258af0fd38b01d5553",
+      "available": true,
+      "buildVariant": "release"
+    },
+    "iphoneProfile": {
+      "filename": "nova-iphone.mobileconfig",
+      "href": "/downloads/nova-iphone.mobileconfig",
+      "bytes": 11346,
+      "sha256": "60a52ac3ea215e163370498f4477bedf7aa2a4da321272a53cfccdabb9d4014d",
+      "available": true
+    },
+    "iphoneShortcut": {
+      "filename": "nova-apple-health-sync.shortcut",
+      "href": "/downloads/nova-apple-health-sync.shortcut",
+      "bytes": 22466,
+      "sha256": "0728d4c8624a30cc9cd81e762b278f913f9e0df53a7e8e1959849eba062846bd",
+      "available": true,
+      "signed": true
+    },
+    "iosCompanionZip": {
+      "filename": "nova-ios-companion.zip",
+      "href": "/downloads/nova-ios-companion.zip",
+      "bytes": 14084,
+      "sha256": "1b3d4f2f49a4e759c3ca53d2e39a4aa42fc3b8a36939b18fd9d7411b7cb43c1e",
+      "available": true
+    }
+  }
+}

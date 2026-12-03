@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSyncedStorage } from "@/lib/use-synced-storage";
 import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
 import {
   incomeFirstPersonalSchedule,
   personalSchedule,
@@ -104,6 +105,7 @@ const TOPIC_COLOR: Record<string, string> = {
 
 export default function RoadmapTodayCard() {
   const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
   const todayIST = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
   }).format(new Date());
@@ -189,6 +191,8 @@ export default function RoadmapTodayCard() {
       ),
     });
   }
+
+  if (!isOwner) return null;
 
   return (
     <Card

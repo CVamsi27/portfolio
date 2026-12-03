@@ -8,21 +8,17 @@ import Segmented from "@/components/trackers/Segmented";
 import {
   useUserPrefs,
   GOAL_CATEGORIES,
-  WORKOUT_SPLITS,
   displayGoalTitle,
   DEFAULT_GOAL_METRICS,
   RELOCATION_COUNTRIES,
   type GoalCategory,
-  type WorkoutSplit,
-  type MotivationStyle,
-  type MotivationPersonalization,
 } from "@/lib/user-prefs";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import { TRACKER_BRAND } from "@/lib/brand";
 import { TrackerIcon } from "@/components/trackers/icons";
 import NovaMark from "@/components/brand/NovaMark";
 
-const STEPS = ["Welcome", "Goal", "Workout", "Fasting", "Motivation"] as const;
+const STEPS = ["Welcome", "Goal", "Health Targets", "Ready"] as const;
 
 export default function Questionnaire({ onComplete }: { onComplete: () => void }) {
   const { prefs, setPrefs } = useUserPrefs();
@@ -34,13 +30,9 @@ export default function Questionnaire({ onComplete }: { onComplete: () => void }
     goalCountry: prefs.goalCountry,
     dailyMetricLabel: prefs.dailyMetricLabel,
     dailyMetricTarget: prefs.dailyMetricTarget,
-    workoutDaysPerWeek: prefs.workoutDaysPerWeek,
-    workoutSplit: prefs.workoutSplit as WorkoutSplit,
     weightUnit: prefs.weightUnit,
-    fastingEnabled: prefs.fastingEnabled,
-    fastingProtocolId: prefs.fastingProtocolId,
-    motivationStyle: prefs.motivationStyle as MotivationStyle,
-    motivationPersonalization: prefs.motivationPersonalization as MotivationPersonalization,
+    stepGoal: prefs.stepGoal ?? 8000,
+    calorieBudget: prefs.calorieBudget ?? 2000,
   });
 
   const next = () => setStep((s) => Math.min(s + 1, STEPS.length - 1));
@@ -172,46 +164,57 @@ export default function Questionnaire({ onComplete }: { onComplete: () => void }
             </div>
           )}
 
-          {/* step 2: Workout */}
+          {/* step 2: Health Targets */}
           {step === 2 && (
             <div className="space-y-4">
               <div className="text-center">
-                <h2 className="font-display text-xl font-bold">Workout preferences</h2>
-                <p className="mt-1 text-sm text-muted-foreground">How do you like to train?</p>
+                <h2 className="font-display text-xl font-bold">
+                  Health Connect &amp; Apple Health targets
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Steps, food calories, water, sleep, and workouts sync
+                  automatically from your phone — choose your daily targets.
+                </p>
               </div>
-              <div>
-                <label className="text-sm font-medium">Days per week</label>
-                <div className="mt-2 flex gap-2">
-                  {[2, 3, 4, 5, 6].map((d) => (
-                    <button
-                      key={d}
-                      onClick={() => setLocal({ ...local, workoutDaysPerWeek: d })}
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl border text-sm font-semibold transition-all ${
-                        local.workoutDaysPerWeek === d
-                          ? "border-primary bg-primary text-primary-foreground shadow-md"
-                          : "border-border/60 hover:bg-accent"
-                      }`}
-                    >
-                      {d}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium">Training split</label>
-                <div className="mt-2">
-                  <Segmented
-                    label="Workout split"
-                    options={WORKOUT_SPLITS.map((s) => ({ value: s.id, label: s.label }))}
-                    value={local.workoutSplit}
-                    onChange={(v) => setLocal({ ...local, workoutSplit: v as WorkoutSplit })}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="onboard-steps" className="text-sm font-medium">
+                    Daily step goal
+                  </label>
+                  <Input
+                    id="onboard-steps"
+                    className="mt-1 tabular-nums"
+                    type="number"
+                    min={1000}
+                    max={50000}
+                    value={local.stepGoal}
+                    onChange={(e) =>
+                      setLocal({
+                        ...local,
+                        stepGoal: Math.max(1000, Number(e.target.value) || 8000),
+                      })
+                    }
                   />
                 </div>
-                {local.workoutSplit === "custom" && (
-                  <p className="mt-2 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-                    Custom split: you&apos;ll build named day tabs (e.g. &ldquo;Day A&rdquo;, &ldquo;Arms&rdquo;) on the workout page.
-                  </p>
-                )}
+                <div>
+                  <label htmlFor="onboard-kcal" className="text-sm font-medium">
+                    Calorie budget (kcal)
+                  </label>
+                  <Input
+                    id="onboard-kcal"
+                    className="mt-1 tabular-nums"
+                    type="number"
+                    min={800}
+                    max={6000}
+                    value={local.calorieBudget}
+                    onChange={(e) =>
+                      setLocal({
+                        ...local,
+                        calorieBudget: Math.max(800, Number(e.target.value) || 2000),
+                      })
+                    }
+                  />
+                </div>
               </div>
               <div>
                 <label className="text-sm font-medium">Weight unit</label>
@@ -226,71 +229,16 @@ export default function Questionnaire({ onComplete }: { onComplete: () => void }
                     onChange={(v) => setLocal({ ...local, weightUnit: v as "kg" | "lbs" })}
                   />
                 </div>
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  Toggle anytime on the workout page — history is stored in kg and converts automatically.
-                </p>
               </div>
             </div>
           )}
 
-          {/* step 3: Fasting */}
+          {/* step 3: Ready */}
           {step === 3 && (
-            <div className="space-y-4">
-              <div className="text-center">
-                <h2 className="font-display text-xl font-bold">Intermittent Fasting</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Do you practice intermittent fasting?</p>
-              </div>
-              <div className="flex gap-3">
-                <button
-                  onClick={() => setLocal({ ...local, fastingEnabled: true })}
-                  className={`flex-1 rounded-xl border p-4 text-center transition-all ${
-                    local.fastingEnabled
-                      ? "border-primary bg-primary/10 font-semibold shadow-sm"
-                      : "border-border/60 hover:bg-accent"
-                  }`}
-                >
-                  <span className="text-2xl">Yes</span>
-                  <p className="mt-1 text-xs text-muted-foreground">Track my fasting windows</p>
-                </button>
-                <button
-                  onClick={() => setLocal({ ...local, fastingEnabled: false })}
-                  className={`flex-1 rounded-xl border p-4 text-center transition-all ${
-                    !local.fastingEnabled
-                      ? "border-primary bg-primary/10 font-semibold shadow-sm"
-                      : "border-border/60 hover:bg-accent"
-                  }`}
-                >
-                  <span className="text-2xl">No</span>
-                  <p className="mt-1 text-xs text-muted-foreground">Skip fasting tracker</p>
-                </button>
-              </div>
-              {local.fastingEnabled && (
-                <div>
-                  <label className="text-sm font-medium">Preferred protocol</label>
-                  <div className="mt-2">
-                    <Segmented
-                      label="Fasting protocol"
-                      options={[
-                        { value: "14-10", label: "14:10" },
-                        { value: "16-8", label: "16:8" },
-                        { value: "18-6", label: "18:6" },
-                        { value: "20-4", label: "20:4" },
-                      ]}
-                      value={local.fastingProtocolId}
-                      onChange={(v) => setLocal({ ...local, fastingProtocolId: v })}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Final confirmation keeps setup focused on the chosen goal. */}
-          {step === 4 && (
             <div className="space-y-4 text-center">
               <h2 className="font-display text-xl font-bold">Your goal is the starting point</h2>
               <p className="text-lg font-semibold">{displayGoalTitle(local)}</p>
-              <p className="text-sm text-muted-foreground">Your motivation page will keep this goal and your next step in view. You can update your goal whenever your plans change.</p>
+              <p className="text-sm text-muted-foreground">Your motivation page keeps this goal and your next step in view. Next, customize your timetable, notifications, and Health Connect / Apple Health sync anytime.</p>
             </div>
           )}
 

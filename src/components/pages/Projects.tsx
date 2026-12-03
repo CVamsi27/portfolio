@@ -121,11 +121,11 @@ const PROJECT_EXTRAS: Record<
   },
   Portfolio: {
     category: "interactive",
-    categoryLabel: "Editorial & OS",
-    metrics: "Next.js 16 · Edge Routing",
+    categoryLabel: "Editorial Web",
+    metrics: "Next.js 16 · Design System",
     highlights: [
-      "Host-based edge routing proxy serving both portfolio and personal operating system",
       "Editorial design system with fluid typography and dark/light theme fidelity",
+      "Interactive technical case studies, live sandboxes, and keyboard-first command palette",
     ],
   },
 };

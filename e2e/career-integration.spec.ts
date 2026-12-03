@@ -33,7 +33,7 @@ test("Today leads with specific career actions and opens the selected opportunit
   ).toHaveLength(0);
 });
 
-test("no-plan Plan uses six-hour weekday blocks without requiring study module", async ({
+test("non-owner Plan keeps customizable timetable instead of owner career blocks", async ({
   page,
 }) => {
   await seed(page, {
@@ -41,20 +41,12 @@ test("no-plan Plan uses six-hour weekday blocks without requiring study module",
   });
   await page.goto("/plan?date=2026-11-05");
   await expect(
-    page.getByText("Applications and hiring replies", { exact: true }).first(),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByText("Contracts and referral conversations", { exact: true })
-      .first(),
-  ).toBeVisible();
-  await expect(
-    page.getByText("32 hours per full week", { exact: false }),
-  ).toBeVisible();
-  await page.goto("/plan?date=2026-11-08");
-  await expect(
     page.getByText("Applications and hiring replies", { exact: true }),
   ).toHaveCount(0);
+  await expect(
+    page.getByText("32 hours per full week", { exact: false }),
+  ).toHaveCount(0);
+  await expect(page.getByTestId("day-agenda")).toBeVisible();
 });
 
 test("Progress reports recorded career outcomes and separates currencies", async ({

@@ -89,7 +89,7 @@ export function routineDefaults(
       ...base,
       id: "dinner",
       label: "Dinner",
-      time: "20:00",
+      time: "21:00",
       days: daily,
       type: "meal",
       meal: "Dinner",

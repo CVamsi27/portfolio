@@ -2,11 +2,17 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
+import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
 
 type Clock = { label: string; timeZone: string };
-const CLOCKS: Clock[] = [
+const OWNER_CLOCKS: Clock[] = [
   { label: "Munich", timeZone: "Europe/Berlin" },
   { label: "San Francisco", timeZone: "America/Los_Angeles" },
+];
+const NEUTRAL_CLOCKS: Clock[] = [
+  { label: "London", timeZone: "Europe/London" },
+  { label: "New York", timeZone: "America/New_York" },
 ];
 
 function clockTime(now: number, timeZone: string) {
@@ -35,6 +41,8 @@ function clockZone(now: number, timeZone: string) {
 
 /** Minute precision avoids a constantly ticking header; every city keeps its own date. */
 export default function WorldClockStrip({ badge }: { badge?: ReactNode }) {
+  const { user } = useAuth();
+  const clocks = isOwnerEmail(user?.email) ? OWNER_CLOCKS : NEUTRAL_CLOCKS;
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     const tick = () => setNow(Math.floor(Date.now() / 60_000) * 60_000);
@@ -94,7 +102,7 @@ export default function WorldClockStrip({ badge }: { badge?: ReactNode }) {
           </span>
         </summary>
         <div className="dossier-clock-details">
-          {CLOCKS.map((clock) => (
+          {clocks.map((clock) => (
             <div
               key={clock.label}
               data-testid={`clock-${clock.label}`}

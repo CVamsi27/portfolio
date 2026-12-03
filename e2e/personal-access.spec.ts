@@ -103,3 +103,24 @@ test("personal login cannot offer local-only entry when Google auth is unavailab
   ).toHaveCount(0);
   await context.close();
 });
+
+test("personal host disallows indexing while public host blocks personal assets", async ({
+  request,
+}) => {
+  const personalRobots = await request.get("/robots.txt", {
+    headers: { Host: "personal.buildora.work" },
+    maxRedirects: 0,
+  });
+  expect(personalRobots.status()).toBe(200);
+  const robotsBody = await personalRobots.text();
+  expect(robotsBody).toContain("Disallow: /");
+  expect(robotsBody).not.toContain("Sitemap:");
+
+  for (const path of ["/images/motivation/germany-berlin.webp", "/icons/nova.svg", "/sw.js"]) {
+    const blocked = await request.get(path, {
+      headers: { Host: "buildora.work" },
+      maxRedirects: 0,
+    });
+    expect(blocked.status()).toBe(307);
+  }
+});

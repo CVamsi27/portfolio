@@ -34,7 +34,7 @@ export async function dispatchTelegramNotification({
   if (
     !/^[a-f0-9]{64}$/.test(id) ||
     !/^[a-f0-9]{64}$/.test(recipientFingerprint) ||
-    !/^(routine|career-digest|career-study|career-project)$/.test(kind) ||
+    !/^(routine|career-digest|career-study|career-project|custom|timetable)$/.test(kind) ||
     !owner ||
     !text.trim() ||
     !Number.isFinite(now) ||

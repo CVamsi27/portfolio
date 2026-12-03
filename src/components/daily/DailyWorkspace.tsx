@@ -4,9 +4,19 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useSyncedStorage } from "@/lib/use-synced-storage";
 import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
 import Questionnaire from "@/components/Questionnaire";
-import { useUserPrefs } from "@/lib/user-prefs";
-import { useTodos, useNow } from "@/lib/tracker-store";
+import { displayGoalTitle, metricFor, useUserPrefs } from "@/lib/user-prefs";
+import { useGoalState, useNow, useTodos } from "@/lib/tracker-store";
+import { milestonesFor } from "@/lib/trackers";
+import {
+  expandTimetableForDate,
+  validTimetableBlock,
+  type ExpandedTimetableEntry,
+  type TimetableTemplateBlock,
+} from "@/lib/custom-timetable";
+import { useCustomTimetable } from "@/lib/custom-timetable-store";
+import TimetableEditor from "./TimetableEditor";
 import { useDayPlan } from "@/lib/day-plan-store";
 import {
   calendarZone,
@@ -64,7 +74,11 @@ import {
   BookOpen,
   Footprints,
   Moon,
+  Plus,
   Scale,
+  SlidersHorizontal,
+  Target,
+  Utensils,
 } from "lucide-react";
 import MetricSummary from "@/components/progress/MetricSummary";
 import HabitChecklist from "@/components/personal/HabitChecklist";
@@ -116,6 +130,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
   const params = useSearchParams(),
     router = useRouter();
   const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
   const { prefs } = useUserPrefs();
   const timeZone = calendarZone(prefs.timeZone);
   const now = useNow(30000),
@@ -132,13 +147,19 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
     plan = useDayPlan(),
     routine = useRoutine(),
     modules = usePersonalModules(),
-    work = useWorkSession();
+    work = useWorkSession(),
+    customTimetable = useCustomTimetable(),
+    goalStore = useGoalState();
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const workflow = useCareerWorkflow();
   const careerStats = careerReview(workflow.activities.value, date);
   const healthSummary = useHealthConnectSummary(7, date);
-  const sprintDay =
-    sprintFocusForDate(date) ?? interviewReadySprint.days[0];
+  const sprintDay = isOwner
+    ? sprintFocusForDate(date) ?? interviewReadySprint.days[0]
+    : null;
+  const hasCareerRecords =
+    Object.values(workflow.research.value).some((r) => !r.deleted) ||
+    Object.values(workflow.activities.value).some((a) => !a.deleted);
   const [editing, setEditing] = useState<PlanBlock | null>(null),
     [editor, setEditor] = useState(Boolean(params.get("schedule"))),
     [error, setError] = useState(""),
@@ -177,16 +198,17 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
     "career_execution_state",
     EMPTY_CAREER_EXECUTION_STATE,
   );
-  const germany = roadmapForDate(career.value, date);
+  const germany = isOwner ? roadmapForDate(career.value, date) : null;
   const careerWorkflowEnabled = careerWritesEnabled(
     isSupabaseConfigured(),
     process.env.NEXT_PUBLIC_CAREER_WORKFLOW_ENABLED,
   );
   const incomeScheduleActive =
-    germany?.execution?.jobPlan?.version === 4 ||
-    (!germany &&
-      careerWorkflowEnabled &&
-      Boolean(incomeFirstPersonalSchedule(date)));
+    isOwner &&
+    (germany?.execution?.jobPlan?.version === 4 ||
+      (!germany &&
+        careerWorkflowEnabled &&
+        Boolean(incomeFirstPersonalSchedule(date))));
   const germanyAssignments = germany?.execution
     ? datedAssignments(germany.execution, date)
     : {};
@@ -194,23 +216,24 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
     date,
     -((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7),
   );
-  const jobDays = (
-    planning && view === "week"
-      ? Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i))
-      : [date]
-  )
-    .map((d) => ({
-      date: d,
-      assignments:
-        modules.value.study ||
-        roadmapForDate(career.value, d)?.execution?.jobPlan?.version === 4
-          ? jobAssignments(
-              roadmapForDate(career.value, d)?.execution?.jobPlan,
-              d,
-            )
-          : [],
-    }))
-    .filter((d) => d.assignments.length > 0);
+  const jobDays = isOwner
+    ? (planning && view === "week"
+        ? Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i))
+        : [date]
+      )
+        .map((d) => ({
+          date: d,
+          assignments:
+            modules.value.study ||
+            roadmapForDate(career.value, d)?.execution?.jobPlan?.version === 4
+              ? jobAssignments(
+                  roadmapForDate(career.value, d)?.execution?.jobPlan,
+                  d,
+                )
+              : [],
+        }))
+        .filter((d) => d.assignments.length > 0)
+    : [];
   const planningWeek = planning && view === "week";
   const weekDays = planningWeek
     ? Array.from({ length: 7 }, (_, i) => shiftDay(weekStart, i))
@@ -222,6 +245,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
     ? [shiftDay(weekStart, -1), ...weekDays, shiftDay(weekStart, 7)]
     : [shiftDay(date, -1), date, shiftDay(date, 1)];
   const fixedBlocks = (sourceDate: string) => {
+    if (!isOwner) return {};
     const datedPlan = roadmapForDate(career.value, sourceDate);
     const revision = datedPlan?.execution?.jobPlan?.scheduleRevision;
     const incomeFallback =
@@ -256,7 +280,37 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
     {},
     ...sourceDays.map(fixedBlocks),
   ) as Record<string, PlanBlock>;
-  const allBlocks = { ...ownerBlocks, ...plan.blocks.value };
+  const savedTemplates = Object.fromEntries(
+    Object.entries(customTimetable.value ?? {}).filter(([, item]) =>
+      validTimetableBlock(item),
+    ),
+  );
+  const hasSavedTemplates = Object.values(savedTemplates).some(
+    (item) => !item.deleted,
+  );
+  const templateSource: Record<string, TimetableTemplateBlock> =
+    hasSavedTemplates ? savedTemplates : {};
+  const showTemplates = hasSavedTemplates;
+  const expandedTemplateEntries: Record<string, ExpandedTimetableEntry> =
+    showTemplates
+      ? Object.assign(
+          {} as Record<string, ExpandedTimetableEntry>,
+          ...sourceDays.map((d) =>
+            expandTimetableForDate(templateSource, d, timeZone),
+          ),
+        )
+      : {};
+  const customTemplateBlocks: Record<string, PlanBlock> = Object.fromEntries(
+    Object.entries(expandedTemplateEntries).map(([id, entry]) => [
+      id,
+      entry.block,
+    ]),
+  );
+  const allBlocks = {
+    ...ownerBlocks,
+    ...customTemplateBlocks,
+    ...plan.blocks.value,
+  };
   const routines =
     !planning && modules.value.routine
       ? sourceDays.flatMap((day) => routineOccurrences(routine.items, day))
@@ -276,6 +330,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
     rows: rowsForDay(day),
   }));
   const frameForDay = (day: string) => {
+    if (!isOwner) return [];
     const datedPlan = roadmapForDate(career.value, day);
     const revision = datedPlan?.execution?.jobPlan?.scheduleRevision;
     const incomeFallback =
@@ -439,18 +494,24 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
           row.block?.date ?? date,
         ).find((a) => row.id.endsWith(":" + a.range))
       : undefined;
+  const templateLinksForRow = (rowId: string) =>
+    expandedTemplateEntries[rowId]?.template.links ?? [];
   const rowHref = (row: AgendaItem) => {
     const assignment = assignmentForRow(row);
-    return assignment
-      ? assignmentHref(assignment)
-      : date !== today && ["task", "event", "study"].includes(row.kind)
-        ? `/plan?date=${row.block?.date ?? date}`
-        : row.href;
+    const tplLinks = templateLinksForRow(row.id);
+    if (assignment) return assignmentHref(assignment);
+    if (tplLinks[0]?.url) return tplLinks[0].url;
+    return date !== today && ["task", "event", "study"].includes(row.kind)
+      ? `/plan?date=${row.block?.date ?? date}`
+      : row.href;
   };
   const renderRow = (row: AgendaItem) => {
     const assignment = assignmentForRow(row);
+    const tplLinks = templateLinksForRow(row.id);
     const fixedSchedule =
-      row.id.startsWith("owner:") || row.id.startsWith("timetable:");
+      row.id.startsWith("owner:") ||
+      row.id.startsWith("timetable:") ||
+      row.id.startsWith("custom:");
     if (planning && assignment)
       return (
         <li key={row.id} className="min-w-0">
@@ -481,6 +542,26 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
           ) : (
             <p>{row.block.description}</p>
           ))
+        )}
+        {tplLinks.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {tplLinks.map((item) => (
+              <a
+                key={`${item.label}:${item.url}`}
+                href={item.url}
+                target={item.url.startsWith("https://") ? "_blank" : undefined}
+                rel={
+                  item.url.startsWith("https://")
+                    ? "noopener noreferrer"
+                    : undefined
+                }
+                className="inline-flex items-center gap-1 rounded-lg border border-border/70 bg-background px-2.5 py-1 text-[11px] font-medium text-primary hover:border-primary/50"
+              >
+                {item.label}
+                <ArrowUpRight className="h-3 w-3 opacity-70" />
+              </a>
+            ))}
+          </div>
         )}
         {planning && (
           <small>
@@ -532,7 +613,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
             ) : (
               <Link className="inline-action" href={rowHref(row)}>
                 {row.kind === "meal"
-                  ? "Log meal"
+                  ? "Check Health"
                   : date === today
                     ? "Start"
                     : "Open"}
@@ -576,6 +657,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
             row.block &&
             !row.block.id.startsWith("owner:") &&
             !row.block.id.startsWith("timetable:") &&
+            !row.block.id.startsWith("custom:") &&
             plan.enabled && (
               <>
                 <Button
@@ -693,13 +775,13 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
         )}
       </section>
     );
-  if (user && !germany && career.status === "syncing")
+  if (isOwner && user && !germany && career.status === "syncing")
     return (
       <p role="status" className="py-8 text-muted-foreground">
         Loading your saved plan…
       </p>
     );
-  if (user && !germany && career.status === "error")
+  if (isOwner && user && !germany && career.status === "error")
     return (
       <section className="workspace-panel">
         <h1>Your plan couldn’t load</h1>
@@ -712,7 +794,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
   const activeSession = Boolean(work.focus || work.study);
   const actionableNext = date === today ? next : undefined;
   const primaryHref = activeSession
-    ? work.study
+    ? work.study && isOwner
       ? "/roadmap"
       : "/plan?view=focus"
     : ((actionableNext ? rowHref(actionableNext) : undefined) ??
@@ -723,7 +805,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
     ? "Resume session"
     : actionableNext
       ? actionableNext.kind === "meal"
-        ? "Log meal"
+        ? "Check Health"
         : actionableNext.kind === "supplement"
           ? "Open routine"
           : "Open commitment"
@@ -777,7 +859,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
         href: rowHref(row),
         cta:
           row.kind === "meal"
-            ? "Log meal"
+            ? "Check Health"
             : row.kind === "supplement"
               ? "Open routine"
               : "Open",
@@ -807,7 +889,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
             <h1>Plan</h1>
             <DaySelector date={date} today={today} onChange={setDate} />
           </div>
-          {plan.enabled && (
+          {plan.enabled && view !== "timetable" && (
             <Button className="nova-primary-action" onClick={() => begin()}>
               Add activity
             </Button>
@@ -864,7 +946,13 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
         </section>
       )}
       {!planning && (
-        <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr] items-start">
+        <div
+          className={
+            isOwner || hasCareerRecords
+              ? "grid gap-4 lg:grid-cols-[1.15fr_1fr] items-start"
+              : "grid gap-4 lg:grid-cols-2 items-start"
+          }
+        >
           <div className="space-y-4 min-w-0">
             <section
               className="nova-next-card"
@@ -894,36 +982,38 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
                 unit="blocks"
                 tone="primary"
               />
-              <div className="grid grid-cols-2 gap-3 pt-0.5">
-                <ProgressBar
-                  label="Applications (wk)"
-                  value={careerStats.applications}
-                  max={15}
-                  tone="primary"
-                  compact
-                />
-                <ProgressBar
-                  label="Warm outreach (wk)"
-                  value={careerStats.outreaches}
-                  max={10}
-                  tone="sky"
-                  compact
-                />
-                <ProgressBar
-                  label="Contracts (wk)"
-                  value={careerStats.proposals}
-                  max={5}
-                  tone="amber"
-                  compact
-                />
-                <ProgressBar
-                  label="Interviews (wk)"
-                  value={careerStats.interviews}
-                  max={2}
-                  tone="emerald"
-                  compact
-                />
-              </div>
+              {(isOwner || hasCareerRecords) && (
+                <div className="grid grid-cols-2 gap-3 pt-0.5">
+                  <ProgressBar
+                    label="Applications (wk)"
+                    value={careerStats.applications}
+                    max={15}
+                    tone="primary"
+                    compact
+                  />
+                  <ProgressBar
+                    label="Warm outreach (wk)"
+                    value={careerStats.outreaches}
+                    max={10}
+                    tone="sky"
+                    compact
+                  />
+                  <ProgressBar
+                    label="Contracts (wk)"
+                    value={careerStats.proposals}
+                    max={5}
+                    tone="amber"
+                    compact
+                  />
+                  <ProgressBar
+                    label="Interviews (wk)"
+                    value={careerStats.interviews}
+                    max={2}
+                    tone="emerald"
+                    compact
+                  />
+                </div>
+              )}
               {sprintDay && (
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3 text-xs">
                   <div className="min-w-0">
@@ -962,7 +1052,87 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
           </div>
 
           <div className="min-w-0">
-            <CareerNextActions date={date} />
+            {isOwner || hasCareerRecords ? (
+              <CareerNextActions date={date} />
+            ) : (
+              (() => {
+                const metric = metricFor(prefs);
+                const todayVal = goalStore.value.metricByDay?.[date] ?? 0;
+                const milestones = milestonesFor(
+                  goalStore.value,
+                  prefs.goalCategory,
+                );
+                const milestonesDone = milestones.filter((m) => m.done).length;
+                const nextMilestone = milestones.find((m) => !m.done)?.title;
+                return (
+                  <section
+                    aria-label="Personal goal focus"
+                    className="rounded-2xl border border-border/70 bg-card/90 p-4 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                          <Target className="h-3.5 w-3.5" /> Personal Goal
+                        </p>
+                        <h2 className="font-display text-base font-semibold truncate mt-0.5">
+                          {displayGoalTitle(prefs)}
+                        </h2>
+                      </div>
+                      <Link
+                        href="/plan?view=timetable"
+                        className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-border/70 bg-background px-2.5 text-xs font-medium text-foreground hover:border-primary/50"
+                      >
+                        <SlidersHorizontal className="h-3.5 w-3.5" />
+                        Edit timetable
+                      </Link>
+                    </div>
+                    <ProgressBar
+                      label={metric.label}
+                      value={todayVal}
+                      max={metric.target}
+                      tone="emerald"
+                    />
+                    {nextMilestone && (
+                      <p className="text-xs text-muted-foreground">
+                        Next milestone ({milestonesDone}/{milestones.length}):{" "}
+                        <span className="text-foreground font-medium">
+                          {nextMilestone}
+                        </span>
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() =>
+                          goalStore.setValue((prev) => ({
+                            ...prev,
+                            metricByDay: {
+                              ...(prev.metricByDay ?? {}),
+                              [date]: (prev.metricByDay?.[date] ?? 0) + 1,
+                            },
+                          }))
+                        }
+                      >
+                        <Plus className="mr-1 h-3.5 w-3.5" /> +1 {metric.label}
+                      </Button>
+                      <Link
+                        href="/goal"
+                        className="inline-flex min-h-9 items-center rounded-lg border border-border/70 bg-background px-3 text-xs font-medium text-foreground hover:border-primary/40"
+                      >
+                        Goals &amp; milestones
+                      </Link>
+                      <Link
+                        href="/motivation"
+                        className="inline-flex min-h-9 items-center rounded-lg border border-border/70 bg-background px-3 text-xs font-medium text-foreground hover:border-primary/40"
+                      >
+                        Motivation
+                      </Link>
+                    </div>
+                  </section>
+                );
+              })()
+            )}
           </div>
         </div>
       )}
@@ -981,6 +1151,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
           {[
             ["day", "Activities"],
             ["week", "Week"],
+            ["timetable", "Custom Timetable"],
           ].map(([id, label]) => (
             <Link
               key={id}
@@ -998,6 +1169,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
           ))}
         </nav>
       )}
+      {planning && view === "timetable" && <TimetableEditor />}
       {planning && !plan.enabled && (
         <p className="workspace-notice">
           Activity editing is currently unavailable. You can view your agenda in
@@ -1041,6 +1213,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
           Undo removed activity
         </Button>
       )}
+      {view !== "timetable" && (
       <div className={`daily-agenda-layout${planning ? " is-planning" : ""}`}>
         {planningWeek ? (
           <section
@@ -1209,6 +1382,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
           </section>
         )}
       </div>
+      )}
       {!planning && pending.length > 0 && (
         <section className="nova-open-tasks" data-testid="today-open-tasks">
           <h2>Open tasks</h2>
@@ -1260,18 +1434,29 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
               </Link>
             </div>
             {healthSummary.summary.todaySteps !== null ||
+            healthSummary.summary.todayCaloriesConsumed !== null ||
             healthSummary.summary.todaySleepMinutes !== null ||
             healthSummary.summary.todayExerciseMinutes !== null ||
             healthSummary.summary.latestWeight?.value != null ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 text-xs">
                 <div className="rounded-xl border border-border/60 bg-muted/30 p-3 space-y-1">
                   <span className="flex items-center gap-1 text-muted-foreground">
                     <Footprints className="h-3.5 w-3.5 text-emerald-500" /> Steps
                   </span>
                   <p className="font-display text-base font-bold tabular-nums">
                     {healthSummary.summary.todaySteps !== null
-                      ? healthSummary.summary.todaySteps.toLocaleString()
-                      : "—"}
+                      ? `${healthSummary.summary.todaySteps.toLocaleString()} / ${(prefs.stepGoal ?? 8000).toLocaleString()}`
+                      : `— / ${(prefs.stepGoal ?? 8000).toLocaleString()}`}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-border/60 bg-muted/30 p-3 space-y-1">
+                  <span className="flex items-center gap-1 text-muted-foreground">
+                    <Utensils className="h-3.5 w-3.5 text-amber-500" /> Food kcal
+                  </span>
+                  <p className="font-display text-base font-bold tabular-nums">
+                    {healthSummary.summary.todayCaloriesConsumed !== null
+                      ? `${Math.round(healthSummary.summary.todayCaloriesConsumed)} / ${prefs.calorieBudget ?? 2000}`
+                      : `— / ${prefs.calorieBudget ?? 2000}`}
                   </p>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-muted/30 p-3 space-y-1">
@@ -1324,12 +1509,12 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
             >
               + Add task
             </Link>
-            <Link
-              className="inline-flex min-h-10 items-center rounded-xl border border-border/70 bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-accent/50"
-              href={addUrl("note")}
-            >
-              + Career note
-            </Link>
+              <Link
+                className="inline-flex min-h-10 items-center rounded-xl border border-border/70 bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-accent/50"
+                href={addUrl("note")}
+              >
+                + Reflection note
+              </Link>
             <Link
               className="inline-flex min-h-10 items-center rounded-xl border border-border/70 bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 hover:bg-accent/50"
               href={`/log?view=journal&date=${date}`}
@@ -1399,8 +1584,8 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
             >
               {[
                 ["task", "Task"],
-                ["study", "Study"],
-                ["exercise", "Exercise"],
+                ["study", "Focus / Study"],
+                ["exercise", "Movement / Health"],
                 ["event", "Personal event"],
               ].map(([id, label]) => (
                 <option key={id} value={id}>

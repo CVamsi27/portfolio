@@ -2,10 +2,12 @@ package work.buildora.healthsync
 
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HydrationRecord
+import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
@@ -20,6 +22,25 @@ import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
 
+data class TodayHealthSnapshot(
+    val date: String,
+    val steps: Int?,
+    val consumedKcal: Int?,
+    val activeBurnKcal: Int?,
+    val hydrationMl: Int?,
+    val sleepMinutes: Int?,
+    val weightKg: Double?,
+    val proteinGrams: Double?,
+    val carbsGrams: Double?,
+    val fatGrams: Double?,
+    val mealKcalBySlot: Map<MealSlot, Int>,
+    val mealCountsBySlot: Map<MealSlot, Int>,
+    val nutritionGranted: Boolean,
+    val backgroundGranted: Boolean,
+    val backgroundBlocked: Boolean,
+    val readAtMs: Long,
+)
+
 class HealthReader(private val context: Context) {
     companion object {
         val corePermissions =
@@ -32,6 +53,9 @@ class HealthReader(private val context: Context) {
         val caloriesPermission = HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class)
         val hydrationPermission = HealthPermission.getReadPermission(HydrationRecord::class)
         val restingHrPermission = HealthPermission.getReadPermission(RestingHeartRateRecord::class)
+        val nutritionPermission = HealthPermission.getReadPermission(NutritionRecord::class)
+        val backgroundReadPermission = HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
+
         val permissions =
             corePermissions +
                 setOf(
@@ -39,7 +63,235 @@ class HealthReader(private val context: Context) {
                     caloriesPermission,
                     hydrationPermission,
                     restingHrPermission,
+                    nutritionPermission,
                 )
+
+        fun isBackgroundReadAvailable(context: Context): Boolean {
+            if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
+                return false
+            }
+            val client = HealthConnectClient.getOrCreate(context)
+            return runCatching {
+                client.features.getFeatureStatus(
+                    HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND
+                ) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+            }.getOrDefault(false)
+        }
+    }
+
+    suspend fun getGrantedPermissions(): Set<String> {
+        if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
+            return emptySet()
+        }
+        val client = HealthConnectClient.getOrCreate(context)
+        return runCatching { client.permissionController.getGrantedPermissions() }.getOrDefault(emptySet())
+    }
+
+    suspend fun readTodaySummary(): TodayHealthSnapshot {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val now = Instant.now()
+        val emptySnapshot =
+            TodayHealthSnapshot(
+                date = today.toString(),
+                steps = null,
+                consumedKcal = null,
+                activeBurnKcal = null,
+                hydrationMl = null,
+                sleepMinutes = null,
+                weightKg = null,
+                proteinGrams = null,
+                carbsGrams = null,
+                fatGrams = null,
+                mealKcalBySlot = emptyMap(),
+                mealCountsBySlot = emptyMap(),
+                nutritionGranted = false,
+                backgroundGranted = false,
+                backgroundBlocked = false,
+                readAtMs = System.currentTimeMillis(),
+            )
+        if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
+            return emptySnapshot
+        }
+        val client = HealthConnectClient.getOrCreate(context)
+        val granted = runCatching { client.permissionController.getGrantedPermissions() }
+            .getOrDefault(emptySet())
+        val bgGranted = backgroundReadPermission in granted
+        val nutrGranted = nutritionPermission in granted
+        val startOfDay = today.atStartOfDay(zone).toInstant()
+
+        return try {
+            var stepsVal: Int? = null
+            if (HealthPermission.getReadPermission(StepsRecord::class) in granted) {
+                val res =
+                    client.aggregate(
+                        AggregateRequest(
+                            setOf(StepsRecord.COUNT_TOTAL),
+                            TimeRangeFilter.between(startOfDay, now),
+                        )
+                    )
+                stepsVal = res[StepsRecord.COUNT_TOTAL]?.toInt()
+            }
+
+            var activeCal: Int? = null
+            if (caloriesPermission in granted) {
+                val res =
+                    client.aggregate(
+                        AggregateRequest(
+                            setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL),
+                            TimeRangeFilter.between(startOfDay, now),
+                        )
+                    )
+                activeCal =
+                    res[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]
+                        ?.inKilocalories
+                        ?.roundToInt()
+            }
+
+            var hydMl: Int? = null
+            if (hydrationPermission in granted) {
+                val res =
+                    client.aggregate(
+                        AggregateRequest(
+                            setOf(HydrationRecord.VOLUME_TOTAL),
+                            TimeRangeFilter.between(startOfDay, now),
+                        )
+                    )
+                hydMl = res[HydrationRecord.VOLUME_TOTAL]?.inMilliliters?.roundToInt()
+            }
+
+            var weightKg: Double? = null
+            if (HealthPermission.getReadPermission(WeightRecord::class) in granted) {
+                val weightResp =
+                    client.readRecords(
+                        ReadRecordsRequest(
+                            WeightRecord::class,
+                            TimeRangeFilter.between(now.minusSeconds(14 * 86400L), now),
+                            pageSize = 200,
+                        )
+                    )
+                weightKg =
+                    weightResp.records
+                        .maxByOrNull { it.time }
+                        ?.weight
+                        ?.inKilograms
+            }
+
+            var sleepMins: Int? = null
+            if (HealthPermission.getReadPermission(SleepSessionRecord::class) in granted) {
+                val sleepResp =
+                    client.readRecords(
+                        ReadRecordsRequest(
+                            SleepSessionRecord::class,
+                            TimeRangeFilter.between(now.minusSeconds(36 * 3600L), now),
+                            pageSize = 50,
+                        )
+                    )
+                val todaySleep =
+                    sleepResp.records.filter { rec ->
+                        val offset = rec.endZoneOffset ?: zone.rules.getOffset(rec.endTime)
+                        recordedDate(rec.endTime, offset) == today.toString()
+                    }
+                if (todaySleep.isNotEmpty()) {
+                    val asleepSet =
+                        setOf(
+                            SleepSessionRecord.STAGE_TYPE_SLEEPING,
+                            SleepSessionRecord.STAGE_TYPE_LIGHT,
+                            SleepSessionRecord.STAGE_TYPE_DEEP,
+                            SleepSessionRecord.STAGE_TYPE_REM,
+                        )
+                    val totalMins =
+                        todaySleep.sumOf { rec ->
+                            val stages =
+                                rec.stages.map {
+                                    SleepInterval(it.startTime, it.endTime, it.stage in asleepSet)
+                                }
+                            (sleepHours(rec.startTime, rec.endTime, stages) * 60.0).roundToInt()
+                        }
+                    sleepMins = totalMins
+                }
+            }
+
+            var consumedKcal: Int? = null
+            var proteinTotal: Double? = null
+            var carbsTotal: Double? = null
+            var fatTotal: Double? = null
+            val mealKcal = mutableMapOf<MealSlot, Int>()
+            val mealCounts = mutableMapOf<MealSlot, Int>()
+
+            if (nutrGranted) {
+                val agg =
+                    client.aggregate(
+                        AggregateRequest(
+                            setOf(NutritionRecord.ENERGY_TOTAL),
+                            TimeRangeFilter.between(startOfDay, now),
+                        )
+                    )
+                val aggKcal = agg[NutritionRecord.ENERGY_TOTAL]?.inKilocalories?.roundToInt()
+                var page: String? = null
+                var rowEnergySum = 0.0
+                var pSum = 0.0
+                var cSum = 0.0
+                var fSum = 0.0
+                var sawNutritionRows = false
+                do {
+                    val resp =
+                        client.readRecords(
+                            ReadRecordsRequest(
+                                NutritionRecord::class,
+                                TimeRangeFilter.between(startOfDay, now),
+                                pageToken = page,
+                                pageSize = 200,
+                            )
+                        )
+                    for (rec in resp.records) {
+                        sawNutritionRows = true
+                        val kcal = rec.energy?.inKilocalories ?: 0.0
+                        rowEnergySum += kcal
+                        pSum += rec.protein?.inGrams ?: 0.0
+                        cSum += rec.totalCarbohydrate?.inGrams ?: 0.0
+                        fSum += rec.totalFat?.inGrams ?: 0.0
+                        val zoned = rec.startTime.atZone(zone)
+                        val slot = classifyMealSlot(rec.mealType, zoned.hour, zoned.minute)
+                        mealKcal[slot] = (mealKcal[slot] ?: 0) + kcal.roundToInt()
+                        mealCounts[slot] = (mealCounts[slot] ?: 0) + 1
+                    }
+                    page = resp.pageToken
+                } while (page != null)
+
+                consumedKcal = aggKcal ?: if (sawNutritionRows) rowEnergySum.roundToInt() else null
+                if (sawNutritionRows) {
+                    proteinTotal = pSum
+                    carbsTotal = cSum
+                    fatTotal = fSum
+                }
+            }
+
+            TodayHealthSnapshot(
+                date = today.toString(),
+                steps = stepsVal,
+                consumedKcal = consumedKcal,
+                activeBurnKcal = activeCal,
+                hydrationMl = hydMl,
+                sleepMinutes = sleepMins,
+                weightKg = weightKg,
+                proteinGrams = proteinTotal,
+                carbsGrams = carbsTotal,
+                fatGrams = fatTotal,
+                mealKcalBySlot = mealKcal,
+                mealCountsBySlot = mealCounts,
+                nutritionGranted = nutrGranted,
+                backgroundGranted = bgGranted,
+                backgroundBlocked = false,
+                readAtMs = System.currentTimeMillis(),
+            )
+        } catch (_: SecurityException) {
+            emptySnapshot.copy(
+                nutritionGranted = nutrGranted,
+                backgroundGranted = bgGranted,
+                backgroundBlocked = true,
+            )
+        }
     }
 
     suspend fun read(): List<JSONObject> {
@@ -241,7 +493,7 @@ class HealthReader(private val context: Context) {
             } while (page != null)
         }
 
-        // Daily priority aggregates (Steps, Active Calories, Hydration)
+        // Daily priority aggregates (Steps, Active Calories, Hydration, Nutrition)
         for (daysAgo in 0..27) {
             val date = today.minusDays(daysAgo.toLong())
             val start = date.atStartOfDay(zone).toInstant()
@@ -337,6 +589,55 @@ class HealthReader(private val context: Context) {
                             .put("startAt", start.toString())
                             .put("endAt", end.toString())
                             .put("measurementKind", "daily-priority-aggregate")
+                }
+            }
+
+            if (nutritionPermission in granted) {
+                val nutrResult =
+                    client.aggregate(
+                        AggregateRequest(
+                            setOf(NutritionRecord.ENERGY_TOTAL),
+                            TimeRangeFilter.between(start, end),
+                        )
+                    )
+                val kcal = nutrResult[NutritionRecord.ENERGY_TOTAL]?.inKilocalories
+                if (kcal != null && kcal > 0) {
+                    val origins =
+                        nutrResult.dataOrigins
+                            .map { it.packageName }
+                            .sorted()
+                            .joinToString(",")
+                    val nutrItem =
+                        row(
+                                "calories_consumed:$date:${zone.id}",
+                                "calories_consumed",
+                                date.toString(),
+                                kcal.roundToInt().toDouble(),
+                                "kcal",
+                                if (origins.isNotEmpty())
+                                    "Health Connect priority aggregate · $origins"
+                                else "Health Connect priority aggregate",
+                                end,
+                                now.toEpochMilli(),
+                            )
+                            .put("zoneOffsetSeconds", zone.rules.getOffset(end).totalSeconds)
+                            .put("startAt", start.toString())
+                            .put("endAt", end.toString())
+                            .put("measurementKind", "daily-priority-aggregate")
+                    if (daysAgo == 0) {
+                        val todaySummary = readTodaySummary()
+                        todaySummary.proteinGrams?.let { nutrItem.put("proteinGrams", (it * 10.0).roundToInt() / 10.0) }
+                        todaySummary.carbsGrams?.let { nutrItem.put("carbsGrams", (it * 10.0).roundToInt() / 10.0) }
+                        todaySummary.fatGrams?.let { nutrItem.put("fatGrams", (it * 10.0).roundToInt() / 10.0) }
+                        if (todaySummary.mealKcalBySlot.isNotEmpty()) {
+                            val breakdown = JSONObject()
+                            todaySummary.mealKcalBySlot.forEach { (slot, value) ->
+                                breakdown.put(slot.key, value)
+                            }
+                            nutrItem.put("mealBreakdown", breakdown)
+                        }
+                    }
+                    output += nutrItem
                 }
             }
         }

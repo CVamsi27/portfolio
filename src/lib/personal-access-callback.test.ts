@@ -38,8 +38,13 @@ test("Google code exchange sets session cookies before returning to a protected 
   assert.match(response.headers.get("cache-control")!, /no-store/);
 });
 
-test("denied callback identities clear exchanged cookies and return to access denied", async () => {
-  const response = await GET(request("?code=denied&next=%2Fgoal"));
+test("other verified Google users receive their own session and unverified identities fail closed", async () => {
+  const okResponse = await GET(request("?code=other&next=%2Fhub"));
+  assert.equal(
+    okResponse.headers.get("location"),
+    "https://personal.buildora.work/hub",
+  );
+  const response = await GET(request("?code=unverified&next=%2Fgoal"));
   assert.equal(
     new URL(response.headers.get("location")!).searchParams.get("error"),
     "access-denied",

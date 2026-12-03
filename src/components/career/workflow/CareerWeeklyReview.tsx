@@ -119,10 +119,10 @@ export default function CareerWeeklyReview({
         </p>
         <p className="career-help">
           {review.checkpointDue && !review.hasBookedConversation
-            ? "No booked interview or client conversation is recorded for that mature cohort. Audit your CV tailoring (--focus) and outreach message before sending the next 15-application batch."
+            ? "No booked interview or client conversation is recorded for that mature cohort. Audit your CV tailoring and outreach message before sending the next batch."
             : review.hasBookedConversation
-              ? "A conversation or interview is recorded for the reviewed cohort. Protect round prep (5-round study.buildora.work rotation) and follow up on pending leads after 5 business days."
-              : "Check reply rate once your first 15 applications from 23 November pass five business days; target ≥10% reply rate before scaling volume."}
+              ? "A conversation or interview is recorded for the reviewed cohort. Protect interview round preparation and follow up on pending leads after 5 business days."
+              : "Check reply rate once your first batch passes five business days; target ≥10% reply rate before scaling volume."}
         </p>
       </section>
       <section className="career-stack">

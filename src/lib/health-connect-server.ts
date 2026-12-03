@@ -36,6 +36,34 @@ export async function healthOwner(request: Request) {
     throw new HealthApiError("Access denied.", 403);
   return data.user;
 }
+export async function healthDeviceOwner(credential: {
+  deviceId: string;
+  digest: string;
+}): Promise<{ deviceId: string; userId: string; email: string | null }> {
+  const admin = healthAdmin();
+  const { data: device, error: deviceError } = await admin
+    .from("health_connect_devices")
+    .select("user_id")
+    .eq("id", credential.deviceId)
+    .eq("secret_digest", credential.digest)
+    .is("revoked_at", null)
+    .maybeSingle();
+  if (deviceError)
+    throw new HealthApiError("Health connection storage is unavailable.", 503);
+  if (!device || !device.user_id)
+    throw new HealthApiError("Health connection is not authorized.", 401);
+  const { data: owner, error: ownerError } =
+    await admin.auth.admin.getUserById(device.user_id);
+  if (ownerError || !owner.user)
+    throw new HealthApiError("Health connection is not authorized.", 401);
+  if (!isAllowedPersonalUser(owner.user))
+    throw new HealthApiError("Access denied.", 403);
+  return {
+    deviceId: credential.deviceId,
+    userId: device.user_id,
+    email: owner.user.email ?? null,
+  };
+}
 export const digestText = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 export function requestRateKey(request: Request) {

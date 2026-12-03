@@ -37,6 +37,8 @@ test("motivation stays devoted to the saved goal and preserves removed-section d
     "vk:motivation:visits": { "2026-09-20": 1 },
   });
   await page.goto("/motivation");
+  await expect(page.getByTestId("focus-personal-banner")).toBeVisible();
+  await expect(page.getByTestId("focus-media")).toHaveCount(0);
   await expect(page.getByTestId("focus-goal")).toHaveText(
     "Build my engineering career in Germany",
   );
@@ -44,7 +46,9 @@ test("motivation stays devoted to the saved goal and preserves removed-section d
   await expect(page.getByTestId("focus-next-action")).toContainText(
     "Publish my engineering portfolio",
   );
-  await expect(page.getByText("1 of 2 milestones complete")).toHaveCount(0);
+  await expect(
+    page.getByText("1 of 2 milestones complete", { exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByTestId("focus-sprint")).toHaveCount(0);
   for (const name of [
     "Daily reflection",
@@ -59,8 +63,8 @@ test("motivation stays devoted to the saved goal and preserves removed-section d
     page.getByRole("button", { name: "General inspiration" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("link", { name: "Open Roadmap", exact: true }),
-  ).toHaveAttribute("href", "/roadmap");
+    page.getByRole("link", { name: "Review goal", exact: true }),
+  ).toHaveAttribute("href", "/goal");
   const stored = await page.evaluate(() => ({
     journal: JSON.parse(localStorage.getItem("vk:journal")!),
     visits: JSON.parse(localStorage.getItem("vk:motivation:visits")!),

@@ -6,6 +6,7 @@ export type HealthRecordType =
   | "sleep"
   | "exercise"
   | "active_calories"
+  | "calories_consumed"
   | "hydration"
   | "resting_hr";
 
@@ -23,6 +24,7 @@ export const HEALTH_RECORD_TYPES: readonly HealthRecordType[] = [
   "sleep",
   "exercise",
   "active_calories",
+  "calories_consumed",
   "hydration",
   "resting_hr",
 ];
@@ -44,6 +46,10 @@ export type HealthRecord = {
   measurementKind?: string;
   activityType?: string;
   title?: string;
+  proteinGrams?: number;
+  carbsGrams?: number;
+  fatGrams?: number;
+  mealBreakdown?: Record<string, number>;
 };
 export const HEALTH_WINDOW_DAYS = 400;
 const DAY = 86400000;
@@ -107,7 +113,33 @@ export function validateHealthBatch(
       (r.title !== undefined && !text(r.title, 120)) ||
       (r.zoneOffsetSeconds !== undefined &&
         (!Number.isInteger(r.zoneOffsetSeconds) ||
-          Math.abs(r.zoneOffsetSeconds) > 64800))
+          Math.abs(r.zoneOffsetSeconds) > 64800)) ||
+      (r.proteinGrams !== undefined &&
+        (!Number.isFinite(r.proteinGrams) ||
+          r.proteinGrams < 0 ||
+          r.proteinGrams > 5000)) ||
+      (r.carbsGrams !== undefined &&
+        (!Number.isFinite(r.carbsGrams) ||
+          r.carbsGrams < 0 ||
+          r.carbsGrams > 5000)) ||
+      (r.fatGrams !== undefined &&
+        (!Number.isFinite(r.fatGrams) ||
+          r.fatGrams < 0 ||
+          r.fatGrams > 5000)) ||
+      (r.mealBreakdown !== undefined &&
+        (!r.mealBreakdown ||
+          typeof r.mealBreakdown !== "object" ||
+          Array.isArray(r.mealBreakdown) ||
+          Object.entries(r.mealBreakdown).some(
+            ([k, v]) =>
+              !["breakfast", "lunch", "snack", "dinner", "unknown"].includes(
+                k,
+              ) ||
+              typeof v !== "number" ||
+              !Number.isFinite(v) ||
+              v < 0 ||
+              v > 50000,
+          )))
     )
       return false;
     if (
@@ -120,6 +152,8 @@ export function validateHealthBatch(
       (r.type === "sleep" && (r.unit !== "minutes" || r.value > 2880)) ||
       (r.type === "exercise" && (r.unit !== "minutes" || r.value > 1440)) ||
       (r.type === "active_calories" &&
+        (r.unit !== "kcal" || r.value > 50000)) ||
+      (r.type === "calories_consumed" &&
         (r.unit !== "kcal" || r.value > 50000)) ||
       (r.type === "hydration" && (r.unit !== "ml" || r.value > 50000)) ||
       (r.type === "resting_hr" &&
@@ -141,7 +175,12 @@ export function validateHealthBatch(
     }
     if (
       r.zoneOffsetSeconds !== undefined &&
-      !["steps", "active_calories", "hydration"].includes(r.type)
+      ![
+        "steps",
+        "active_calories",
+        "calories_consumed",
+        "hydration",
+      ].includes(r.type)
     ) {
       const waking =
         r.type === "sleep" ? (r.endAt ?? r.measuredAt) : r.measuredAt;

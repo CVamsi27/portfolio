@@ -18,6 +18,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SyncBadge } from "@/components/auth/AuthButton";
+import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
 import {
   useUserPrefs,
   GOAL_CATEGORIES,
@@ -86,7 +88,11 @@ export default function GoalPage() {
     "purpose",
   );
   useMigrateGoal();
+  const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
   const { prefs, setPrefs } = useUserPrefs();
+  const goalUnset =
+    !prefs.goalTitle.trim() && prefs.goalCategory === "general";
   const { value: g, setValue: setG, status } = useGoalState();
   const now = useNow(60_000);
 
@@ -371,6 +377,23 @@ export default function GoalPage() {
           ]}
         />
         <div className="workspace-section-stack" hidden={view === "metrics"}>
+          {goalUnset && (
+            <section
+              data-testid="goal-unset-prompt"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm"
+            >
+              <p className="text-foreground">
+                Personalize your NOVA workspace by naming your primary goal and
+                target metric.
+              </p>
+              <Link
+                href="/hub?setup=1"
+                className="inline-flex min-h-10 items-center font-semibold text-primary underline"
+              >
+                Guided goal setup →
+              </Link>
+            </section>
+          )}
           <h2 className="font-display text-xl font-semibold">
             {displayGoalTitle(prefs)}
           </h2>
@@ -756,6 +779,21 @@ export default function GoalPage() {
             {/* ── Category selector ── */}
             <Card variant="dossier" id="goal-category">
               <CardContent className="p-5">
+                <div className="mb-4">
+                  <label htmlFor="goal-title-input" className="text-sm font-medium">
+                    Your goal title
+                  </label>
+                  <Input
+                    id="goal-title-input"
+                    className="mt-1.5"
+                    maxLength={140}
+                    placeholder="e.g. Launch my side project, Run a 10K, Move abroad"
+                    value={prefs.goalTitle}
+                    onChange={(event) =>
+                      setPrefs({ ...prefs, goalTitle: event.target.value })
+                    }
+                  />
+                </div>
                 <p className="text-sm font-medium">Goal Category</p>
                 <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-6">
                   {GOAL_CATEGORIES.map((gc) => (
@@ -807,26 +845,50 @@ export default function GoalPage() {
                         </select>
                       </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground">
-                        Visa Pathway
-                      </p>
-                      <div className="mt-1.5">
-                        <Segmented
-                          label="Visa pathway"
-                          variant="soft"
-                          options={[
-                            { value: "EU Blue Card", label: "EU Blue Card" },
-                            {
-                              value: "IT Specialist Fast-Track",
-                              label: "IT Specialist",
-                            },
-                          ]}
-                          value={safe.visa ?? "EU Blue Card"}
-                          onChange={(visa) => setG({ ...safe, visa })}
+                    {isOwner ? (
+                      <div>
+                        <p className="text-xs font-medium text-muted-foreground">
+                          Visa Pathway
+                        </p>
+                        <div className="mt-1.5">
+                          <Segmented
+                            label="Visa pathway"
+                            variant="soft"
+                            options={[
+                              { value: "EU Blue Card", label: "EU Blue Card" },
+                              {
+                                value: "IT Specialist Fast-Track",
+                                label: "IT Specialist",
+                              },
+                            ]}
+                            value={safe.visa ?? "EU Blue Card"}
+                            onChange={(visa) => setG({ ...safe, visa })}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div>
+                        <label
+                          htmlFor="relocation-pathway"
+                          className="text-xs font-medium text-muted-foreground"
+                        >
+                          Target city or pathway (optional)
+                        </label>
+                        <Input
+                          id="relocation-pathway"
+                          className="mt-1.5"
+                          maxLength={100}
+                          placeholder="e.g. Toronto · Work permit"
+                          value={safe.hub ?? ""}
+                          onChange={(event) =>
+                            setG({
+                              ...safe,
+                              hub: event.target.value || undefined,
+                            })
+                          }
                         />
                       </div>
-                    </div>
+                    )}
                   </div>
                 )}
               </CardContent>

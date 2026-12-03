@@ -2,7 +2,9 @@
 import WorldClockStrip from "@/components/trackers/WorldClockStrip";
 import HealthConnections from "@/components/health/HealthConnections";
 import { dateKey } from "@/lib/trackers";
-import TelegramDelivery from "@/components/personal/TelegramDelivery";
+import { isOwnerEmail } from "@/lib/personal-access";
+import NativeNotifications from "@/components/personal/NativeNotifications";
+import TelegramStudio from "@/components/personal/TelegramStudio";
 import ProtectionPreferences from "@/components/personal/ProtectionPreferences";
 import FocusPreferences from "@/components/personal/FocusPreferences";
 import ModulePreferences from "@/components/personal/ModulePreferences";
@@ -46,8 +48,6 @@ import {
   type UserPrefs,
 } from "@/lib/user-prefs";
 import {
-  useMigrateWorkouts,
-  useMigrateFasting,
   useMigrateTodos,
   useMigrateGoal,
   useStorageStats,
@@ -68,8 +68,6 @@ import { cn } from "@/lib/utils";
 import DevicePreparation from "@/components/trackers/DevicePreparation";
 
 export default function SettingsPage() {
-  useMigrateWorkouts();
-  useMigrateFasting();
   useMigrateTodos();
   useMigrateGoal();
   const { prefs, setPrefs, isSetup } = useUserPrefs();
@@ -118,6 +116,7 @@ export default function SettingsPage() {
     "prefs",
     DEFAULT_USER_PREFS,
   );
+  const isOwner = isOwnerEmail(user?.email);
   const { toast } = useToast();
   const { value: reminderValue, setValue: setReminders } =
     useSyncedStorage<ReminderPreferences>("reminders", DEFAULT_REMINDERS);
@@ -227,7 +226,7 @@ export default function SettingsPage() {
     toast({
       title: "Reminders saved",
       description:
-        "In-app prompts remain active; routine reminders use Telegram.",
+        "In-app alerts, Web Push, and Telegram schedules stay synced to your account.",
     });
   const bedtimeTimesValid =
     /^\d{2}:\d{2}$/.test(lockdown.bedtimeStart) &&
@@ -325,8 +324,9 @@ export default function SettingsPage() {
             />
           </label>
           <p className="text-sm text-muted-foreground">
-            Your day uses this timezone. Your prescribed Bible timetable and
-            supplement reminders retain their explicit IST schedule.
+            {isOwner
+              ? "Your day uses this timezone. Your prescribed Bible timetable and supplement reminders retain their explicit IST schedule."
+              : "Your day, custom timetable, and scheduled reminders use this timezone."}
           </p>
           <Button
             onClick={() => {
@@ -373,12 +373,13 @@ export default function SettingsPage() {
           </Card>
         </div>
         <div hidden={settingsView !== "notifications"} className="space-y-5">
-          <details ref={telegramDetailsRef} className="workspace-disclosure">
-            <summary>Routine notification delivery</summary>
-            <TelegramDelivery />
+          <NativeNotifications />
+          <details ref={telegramDetailsRef} className="workspace-disclosure" open>
+            <summary>Telegram &amp; custom scheduled messages</summary>
+            <TelegramStudio />
           </details>
-          <Link className="inline-action" href="/routine">
-            Edit routine schedules
+          <Link className="inline-action" href="/plan?view=timetable">
+            Customize timetable &amp; links
           </Link>
           <Card variant="dossier" id="reminders">
             <CardContent className="space-y-4 p-5">
@@ -389,23 +390,24 @@ export default function SettingsPage() {
                 </h2>
               </div>
               <p className="text-sm text-muted-foreground">
-                Choose reminders in India Standard Time. In-app alerts appear
-                while NOVA is open. Routine reminders are delivered by Telegram;
-                no browser permission is requested.
+                Configure in-app and Web Push reminder windows in your local
+                timezone. Customize scheduled Telegram messages above or routine
+                schedules on the Routine page.
               </p>
               <div className="space-y-3">
-                {(
-                  [
-                    "weighIn",
-                    "focus",
-                    "evening",
-                    "morning",
-                    "study",
-                    "roleResearch",
-                    "interview",
-                    "eveningReview",
-                    "windDown",
-                  ] as const
+                {(isOwner
+                  ? ([
+                      "weighIn",
+                      "focus",
+                      "evening",
+                      "morning",
+                      "study",
+                      "roleResearch",
+                      "interview",
+                      "eveningReview",
+                      "windDown",
+                    ] as const)
+                  : (["weighIn", "focus", "evening"] as const)
                 ).map((key) => {
                   const slot = (
                     ["weighIn", "focus", "evening"] as const
@@ -614,10 +616,10 @@ export default function SettingsPage() {
                 <h2 className="font-display font-bold">Backup & restore</h2>
               </div>
               <p className="text-sm text-muted-foreground">
-                One JSON file covers every tracker — workouts, fasting history,
-                goal roadmaps, todos, journal, affirmations, share drops, and
-                even the v1 migration snapshots. Import validates everything
-                before writing and snapshots the current state first.
+                One JSON file covers every tracker — synced health records,
+                timetable blocks, custom Telegram messages, goal roadmaps,
+                todos, journal, affirmations, and share drops. Import validates
+                everything before writing and snapshots the current state first.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={doExport}>
@@ -702,14 +704,16 @@ export default function SettingsPage() {
                                 prefs: "Preferences",
                                 todos: "Tasks",
                                 goal: "Goals",
-                                fasting: "Water and eating window",
-                                workouts: "Workout records",
-                                workout: "Workout plans",
+                                timetable: "Custom timetable",
+                                telegram: "Custom Telegram messages",
+                                fasting: "Legacy fasting archive",
+                                workouts: "Legacy workout archive",
+                                workout: "Legacy workout plans",
                                 journal: "Reflections",
                                 motivation: "Motivation",
                                 archive: "Library",
                                 share: "Sharing",
-                                nutrition: "Nutrition",
+                                nutrition: "Legacy nutrition archive",
                                 backup: "Backups",
                                 "weight-loss": "Body measurements",
                                 reminders: "Reminders",
@@ -748,15 +752,15 @@ export default function SettingsPage() {
         </div>
         <div hidden={settingsView !== "modules"} className="space-y-5">
           {/* ── Preferences ── */}
-          <details className="workspace-disclosure">
-            <summary>Workout preferences</summary>
+          <details className="workspace-disclosure" open>
+            <summary>Health targets</summary>
             <Card variant="dossier">
               <CardContent className="space-y-4 p-5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Sparkles className="h-5 w-5 text-primary" />
                     <h2 id="preferences" className="font-display font-bold">
-                      Preferences
+                      Health targets
                     </h2>
                   </div>
                   <span className="text-xs text-muted-foreground">
@@ -765,10 +769,61 @@ export default function SettingsPage() {
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  Health metrics sync automatically via Google Health Connect.
-                  Goal category and metric targets can be adjusted directly on
-                  the Goals page.
+                  Food calories, water, workouts, sleep, steps, and weight come
+                  read-only from Health Connect (Android) or Apple Health (iOS).
+                  Adjust your personal daily targets here.
                 </p>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <label className="field-label">
+                    Daily Step Goal
+                    <Input
+                      type="number"
+                      min={1000}
+                      max={50000}
+                      step={500}
+                      value={prefs.stepGoal ?? 8000}
+                      onChange={(e) => {
+                        const n = Number(e.target.value);
+                        if (Number.isFinite(n) && n >= 1000) {
+                          setPrefs({ ...prefs, stepGoal: Math.round(n) });
+                        }
+                      }}
+                    />
+                  </label>
+                  <label className="field-label">
+                    Daily Calorie Budget (kcal)
+                    <Input
+                      type="number"
+                      min={800}
+                      max={8000}
+                      step={50}
+                      value={prefs.calorieBudget ?? 2000}
+                      onChange={(e) => {
+                        const n = Number(e.target.value);
+                        if (Number.isFinite(n) && n >= 800) {
+                          setPrefs({ ...prefs, calorieBudget: Math.round(n) });
+                        }
+                      }}
+                    />
+                  </label>
+                  <label className="field-label">
+                    Weight Unit
+                    <select
+                      className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm"
+                      value={prefs.weightUnit}
+                      onChange={(e) =>
+                        setPrefs({
+                          ...prefs,
+                          weightUnit: e.target.value === "lbs" ? "lbs" : "kg",
+                        })
+                      }
+                    >
+                      <option value="kg">Kilograms (kg)</option>
+                      <option value="lbs">Pounds (lbs)</option>
+                    </select>
+                  </label>
+                </div>
               </CardContent>
             </Card>
           </details>

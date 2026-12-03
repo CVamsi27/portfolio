@@ -82,7 +82,7 @@ export const DEFAULT_NIGHT_CURFEW_CONFIG: NightCurfewConfig = {
   emergencyContactName: "Emergency Contact",
   emergencyContactNumber: "",
   bedtimeAffirmation:
-    "Sleep is the biological compiler of your brain. Every hour of deep sleep before midnight consolidates algorithms and system design concepts into permanent memory for your €75k–€85k Germany relocation.",
+    "Sleep restores deep focus and long-term memory. Protect your rest tonight so tomorrow's work compounds.",
 };
 
 /**

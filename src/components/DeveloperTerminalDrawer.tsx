@@ -172,7 +172,7 @@ export default function DeveloperTerminalDrawer({
             "Title:    Senior Full Stack Engineer",
             "Focus:    Healthcare SaaS, Distributed Systems, High-Security Web Apps",
             "Current:  Independent Docita healthcare SaaS venture",
-            "Location: Hyderabad, India / Remote; EU/Germany relocation subject to role",
+            "Location: Hyderabad, India / Remote; international relocation subject to role",
             "Stack:    TypeScript, React/Vite, NestJS, Node.js, PostgreSQL, Prisma",
           ].join("\n"),
         });

@@ -128,10 +128,14 @@ test("Progress opens one metric at a time and historical reflection is editable"
   await expect(page.getByTestId("progress-chart")).toHaveCount(1);
   await page
     .getByRole("combobox", { name: "Metric", exact: true })
-    .selectOption("water");
+    .selectOption("tasks");
   await expect(page.getByTestId("progress-chart")).toContainText(
-    "Synced hydration",
+    "Completed tasks",
   );
+  await page.getByRole("button", { name: "Health", exact: true }).click();
+  await expect(
+    page.getByText("Calories consumed vs budget", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Reflection", exact: true }).click();
   await page
     .getByRole("link", { name: "Write or edit reflection", exact: true })

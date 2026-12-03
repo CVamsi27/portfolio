@@ -39,7 +39,8 @@ export default function PersonalAccessGate({
         {user ? "Access denied" : "Sign in required"}
       </h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        This workspace is restricted to approved Google accounts.
+        Sign in with a verified Google account to open your private NOVA
+        workspace.
       </p>
       <Link
         className="mt-5 inline-block text-primary hover:underline"

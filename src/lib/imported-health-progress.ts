@@ -16,6 +16,19 @@ export type ImportedReading = {
   measurementKind?: string;
   activityType?: string;
   title?: string;
+  proteinGrams?: number;
+  carbsGrams?: number;
+  fatGrams?: number;
+  mealBreakdown?: Record<string, number>;
+};
+
+export type NutritionDayDetail = {
+  date: string;
+  calories: number;
+  proteinGrams?: number;
+  carbsGrams?: number;
+  fatGrams?: number;
+  mealBreakdown?: Record<string, number>;
 };
 
 export type HealthSourceSelection = Partial<Record<HealthRecordType, string>>;
@@ -45,6 +58,7 @@ const ALL_TYPES = [
   "sleep",
   "exercise",
   "active_calories",
+  "calories_consumed",
   "hydration",
   "resting_hr",
 ] as const satisfies readonly HealthRecordType[];
@@ -82,6 +96,8 @@ function valid(row: ImportedReading) {
     case "exercise":
       return row.unit === "minutes" && row.value <= 1440;
     case "active_calories":
+      return row.unit === "kcal" && row.value <= 50000;
+    case "calories_consumed":
       return row.unit === "kcal" && row.value <= 50000;
     case "hydration":
       return row.unit === "ml" && row.value <= 50000;
@@ -162,7 +178,10 @@ export function importedHealthProgress(
       }
       if (type !== "sleep") {
         rows.sort((a, b) =>
-          type === "steps" || type === "active_calories" || type === "hydration"
+          type === "steps" ||
+          type === "active_calories" ||
+          type === "calories_consumed" ||
+          type === "hydration"
             ? b.updatedAt - a.updatedAt ||
               Date.parse(b.measuredAt) - Date.parse(a.measuredAt)
             : Date.parse(b.measuredAt) - Date.parse(a.measuredAt) ||
@@ -257,16 +276,49 @@ export function importedHealthProgress(
     });
   }
 
+  const nutritionByDate: Record<string, NutritionDayDetail> = {};
+  for (const date of days) {
+    const rows = active
+      .filter(
+        (row) =>
+          row.type === "calories_consumed" &&
+          row.source === chosen.calories_consumed &&
+          row.date === date,
+      )
+      .sort(
+        (a, b) =>
+          b.updatedAt - a.updatedAt ||
+          Date.parse(b.measuredAt) - Date.parse(a.measuredAt),
+      );
+    if (!rows.length) continue;
+    const top = rows[0];
+    nutritionByDate[date] = {
+      date,
+      calories: Math.round(top.value),
+      proteinGrams:
+        typeof top.proteinGrams === "number" ? top.proteinGrams : undefined,
+      carbsGrams:
+        typeof top.carbsGrams === "number" ? top.carbsGrams : undefined,
+      fatGrams: typeof top.fatGrams === "number" ? top.fatGrams : undefined,
+      mealBreakdown:
+        top.mealBreakdown && typeof top.mealBreakdown === "object"
+          ? top.mealBreakdown
+          : undefined,
+    };
+  }
+
   return {
     weight: points("weight"),
     steps: points("steps"),
     sleep: points("sleep"),
     exercise: points("exercise"),
     active_calories: points("active_calories"),
+    calories_consumed: points("calories_consumed"),
     hydration: points("hydration"),
     resting_hr: points("resting_hr"),
     sleepStagesByDate,
     exerciseSessionsByDate,
+    nutritionByDate,
     notes,
     sources: [...new Set(active.map((row) => row.source))].sort(),
     options,

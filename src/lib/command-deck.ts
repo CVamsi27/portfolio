@@ -24,16 +24,16 @@ export type NextActionInput = {
 
 /** Derive the single action that best protects today's momentum. */
 export function buildNextAction(input: NextActionInput): NextAction {
-  if (input.fastRunning) return { kind: "fast", title: "Protect the current fast", href: "/intermittent-fasting" };
+  if (input.fastRunning) return { kind: "fast", title: "Review Health Connect sync", href: "/health" };
   if (input.careerFocus) {
     if (input.todoCount > input.doneTodos) {
       const nextTask = input.nextTask?.trim();
       return { kind: "todo", title: nextTask || "Complete today's next task", href: "/todo" };
     }
-    return { kind: "todo", title: "Open today's roadmap", href: "/roadmap" };
+    return { kind: "todo", title: "Open today's timetable", href: "/plan" };
   }
-  if (!input.fastLogged) return { kind: "fast", title: "Log today’s meal window", href: "/intermittent-fasting" };
-  if (input.weightLossGoal && !input.weightLoggedToday) return { kind: "weigh-in", title: "Log today’s weigh-in", href: "/weight-loss" };
+  if (!input.fastLogged) return { kind: "fast", title: "Check Health Connect meals", href: "/health" };
+  if (input.weightLossGoal && !input.weightLoggedToday) return { kind: "weigh-in", title: "Check synced weight", href: "/health" };
   if (input.weeklyCommitment && !input.weeklyCommitment.completed) {
     return { kind: "commitment", title: `Advance: ${input.weeklyCommitment.text}`, href: "/goal#weekly-commitment" };
   }
@@ -46,7 +46,7 @@ export function buildNextAction(input: NextActionInput): NextAction {
     return { kind: "todo", title: nextTask || "Complete the next move", href: "/todo" };
   }
 
-  if (!input.workoutDone) return { kind: "workout", title: "Log the session", href: "/workout-tracking" };
+  if (!input.workoutDone) return { kind: "workout", title: "Review synced activity", href: "/health" };
 
   const goalComplete = input.goalPct >= (input.goalPct <= 1 ? 1 : 100);
   if (!goalComplete) return { kind: "goal", title: `Log ${input.metricLabel}`, href: "/goal" };

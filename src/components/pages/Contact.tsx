@@ -224,8 +224,8 @@ const Contact = () => {
                 Hyderabad, India · Remote full-stack roles
               </p>
               <p className="mt-1.5 font-sans text-xs leading-relaxed text-[var(--portfolio-muted)]">
-                India and global remote; EU/Germany remote with relocation where
-                required. Working-hour overlap by agreement.
+                India and global remote; international relocation considered
+                where required. Working-hour overlap by agreement.
               </p>
             </div>
 

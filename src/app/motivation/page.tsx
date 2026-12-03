@@ -7,6 +7,8 @@ import Modal from "@/components/trackers/Modal";
 import RequireAuth from "@/components/auth/RequireAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
 import { useUserPrefs, displayGoalTitle } from "@/lib/user-prefs";
 import { dateKey, milestonesFor } from "@/lib/trackers";
 import {
@@ -21,6 +23,8 @@ import ProgressBar from "@/components/charts/ProgressBar";
 
 export default function MotivationPage() {
   useMigrateGoal();
+  const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
   const { prefs } = useUserPrefs();
   const { value: goal } = useGoalState();
   const { value: favs, setValue: setFavs } = useSyncedStorage<string[]>(
@@ -76,11 +80,15 @@ export default function MotivationPage() {
     setDraft("");
     setNotice("Your reminder was added.");
   };
-  const actionHref = ["relocation", "career", "learning"].includes(
-    prefs.goalCategory,
-  )
-    ? "/roadmap"
-    : "/goal";
+  const actionHref =
+    isOwner && ["relocation", "career", "learning"].includes(prefs.goalCategory)
+      ? "/roadmap"
+      : prefs.goalCategory === "career"
+        ? "/roadmap?view=opportunities"
+        : "/goal";
+  const showGermanyGallery = isOwner;
+  const hasCustomGoal =
+    Boolean(prefs.goalTitle.trim()) || prefs.goalCategory !== "general";
 
   return (
     <RequireAuth>
@@ -110,6 +118,8 @@ export default function MotivationPage() {
           completed={completed}
           total={milestones.length}
           actionHref={actionHref}
+          showGermanyGallery={showGermanyGallery}
+          hasCustomGoal={hasCustomGoal}
           saved={(favs ?? []).includes(reminder)}
           copied={copyState === "copied"}
           onNextReminder={() => {

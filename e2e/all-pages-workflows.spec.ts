@@ -84,18 +84,18 @@ test("discarding a Library draft starts the next capture empty", async ({
   await expect(page.getByLabel("Capture", { exact: true })).toHaveValue("");
 });
 
-test("Learning keeps curriculum search out of the current study flow", async ({
+test("Career workspace isolates owner-only curriculum from non-owner sessions", async ({
   page,
 }) => {
   await seed(page);
   await page.goto("/roadmap?view=roadmap");
-  await expect(page.getByLabel("Search roadmap", { exact: true })).toBeHidden();
-  await page.getByRole("button", { name: "Curriculum", exact: true }).click();
   await expect(
-    page.getByLabel("Search roadmap", { exact: true }),
+    page.getByRole("heading", { level: 1, name: "Career", exact: true }),
   ).toBeVisible();
-  await page.reload();
   await expect(
     page.getByRole("button", { name: "Curriculum", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  ).toHaveCount(0);
+  await expect(
+    page.getByLabel("Search roadmap", { exact: true }),
+  ).toHaveCount(0);
 });

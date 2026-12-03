@@ -64,8 +64,8 @@ test("APIs cannot bypass the allowlist via a public or preview host or image suf
   }
 });
 
-test("both allowed cookie sessions pass only after remote validation", async () => {
-  for (const kind of ["allowed", "srija"]) {
+test("verified Google sessions (including other personalized users) pass only after remote validation", async () => {
+  for (const kind of ["allowed", "member", "other"]) {
     const response = await proxy(
       request("/hub", undefined, { cookie: sessionCookie(kind) }),
     );
@@ -75,8 +75,8 @@ test("both allowed cookie sessions pass only after remote validation", async () 
   assert.ok(fixture.requests.includes("/auth/v1/user"));
 });
 
-test("forged allowed cookie user and non-Google identities cannot enter", async () => {
-  for (const kind of ["denied", "password"]) {
+test("unverified Google and non-Google identities cannot enter", async () => {
+  for (const kind of ["unverified", "denied", "password"]) {
     const response = await proxy(
       request("/hub", undefined, { cookie: sessionCookie(kind) }),
     );
@@ -181,4 +181,58 @@ test("public hosts cannot forge a tracker surface using request headers", async 
     (await proxy(request("/hub", "buildora.work"))).headers.get("location"),
     "https://buildora.work/",
   );
+});
+
+test("public portfolio hosts block personal static assets, service worker, and machine endpoints", async () => {
+  for (const host of ["buildora.work", "www.buildora.work"]) {
+    for (const path of [
+      "/images/motivation/germany-berlin.webp",
+      "/icons/nova.svg",
+      "/icons/icon-192.png",
+      "/downloads/nova-companion-android.apk",
+      "/downloads/nova-iphone.mobileconfig",
+      "/sw.js",
+    ]) {
+      const response = await proxy(request(path, host));
+      assert.equal(response.status, 307, `${host}${path}`);
+      assert.equal(response.headers.get("location"), `https://${host}/`);
+    }
+
+    for (const path of [
+      "/api/health-connect/widget",
+      "/api/health-connect/sync",
+      "/api/push/dispatch",
+      "/api/telegram/dispatch",
+    ]) {
+      const response = await proxy(request(path, host));
+      assert.equal(response.status, 404, `${host}${path}`);
+      assert.match(response.headers.get("cache-control")!, /no-store/);
+    }
+  }
+});
+
+test("personal host serves robots.txt without forcing a login redirect", async () => {
+  const response = await proxy(request("/robots.txt", "personal.buildora.work"));
+  assert.equal(response.headers.get("x-middleware-next"), "1");
+});
+
+test("companion downloads require verified personal auth and pass when signed in", async () => {
+  for (const path of [
+    "/downloads/nova-companion-android.apk",
+    "/downloads/nova-iphone.mobileconfig",
+  ]) {
+    const anon = await proxy(request(path, "personal.buildora.work"));
+    assert.equal(anon.status, 307);
+    assert.equal(
+      new URL(anon.headers.get("location")!).pathname,
+      "/login",
+    );
+
+    const authed = await proxy(
+      request(path, "personal.buildora.work", {
+        cookie: sessionCookie("allowed"),
+      }),
+    );
+    assert.equal(authed.headers.get("x-middleware-next"), "1");
+  }
 });

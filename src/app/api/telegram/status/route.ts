@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server.js";
-import { isAllowedPersonalUser } from "../../../../lib/personal-access.ts";
+import { isOwnerPersonalUser } from "../../../../lib/personal-access.ts";
 import { pushAdmin } from "../../../../lib/push-server.ts";
 import { createRequestAuth } from "../../../../lib/supabase/request.ts";
 import {
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
   const user = await auth.getUser(true);
   if (!user) return respond({ error: "Authentication required." }, 401);
   if (
-    !isAllowedPersonalUser(user) ||
+    !isOwnerPersonalUser(user) ||
     user.email?.trim().toLowerCase() !== telegramOwnerEmail()
   )
     return respond({ error: "Access denied." }, 403);

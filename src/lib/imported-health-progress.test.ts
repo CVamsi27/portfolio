@@ -122,3 +122,37 @@ test("repeated pages deduplicate upstream keys and retain their latest tombstone
   );
   assert.equal(removed.weight[0].value, null);
 });
+test("calories_consumed daily totals select newest aggregate and expose macro breakdown", () => {
+  const rows = [
+    row({
+      id: "cal-1",
+      type: "calories_consumed",
+      unit: "kcal",
+      value: 1200,
+      updatedAt: 1,
+      proteinGrams: 80,
+      mealBreakdown: { lunch: 700, snack: 500 },
+    }),
+    row({
+      id: "cal-2",
+      type: "calories_consumed",
+      unit: "kcal",
+      value: 1850,
+      updatedAt: 2,
+      proteinGrams: 135,
+      mealBreakdown: { lunch: 700, snack: 500, dinner: 650 },
+    }),
+  ];
+  const progress = importedHealthProgress(
+    rows,
+    "2026-10-07",
+    "2026-10-07",
+    "scale",
+  );
+  assert.equal(progress.calories_consumed[0].value, 1850);
+  assert.equal(progress.nutritionByDate["2026-10-07"]?.proteinGrams, 135);
+  assert.equal(
+    progress.nutritionByDate["2026-10-07"]?.mealBreakdown?.dinner,
+    650,
+  );
+});

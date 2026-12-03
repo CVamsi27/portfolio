@@ -18,6 +18,10 @@ import {
   CAREER_STAGES,
 } from "@/lib/career-workflow";
 import { useNow } from "@/lib/tracker-store";
+import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
+import { useUserPrefs } from "@/lib/user-prefs";
+import { calendarZone } from "@/lib/day-plan";
 import { zonedDate } from "@/lib/routine-reminders";
 import { isCalendarDate } from "@/lib/personal-timetable";
 import {
@@ -60,9 +64,13 @@ export default function CareerWorkspace({
   view: CareerView;
   onView: (view: CareerView) => void;
 }) {
+  const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
+  const { prefs } = useUserPrefs();
+  const timeZone = calendarZone(prefs.timeZone);
   const workflow = useCareerWorkflow();
   const params = useSearchParams();
-  const today = zonedDate(useNow(60_000), "Asia/Kolkata");
+  const today = zonedDate(useNow(60_000), timeZone);
   const selectedDate = params.get("date");
   const reviewDate =
     selectedDate && isCalendarDate(selectedDate) ? selectedDate : today;
@@ -114,7 +122,9 @@ export default function CareerWorkspace({
       (location === "all" ||
         (location === "remote"
           ? /remote/i.test(role.location)
-          : /hyderabad/i.test(role.location)))
+          : isOwner
+            ? /hyderabad/i.test(role.location)
+            : !/remote/i.test(role.location)))
     );
   });
   const queueCounts = careerQueueCounts(
@@ -157,14 +167,21 @@ export default function CareerWorkspace({
   const preview =
     visibleRoles.find((role) => role.id === params.get("brief")) ??
     visibleRoles[0];
+  const visibleTabs = (Object.keys(viewLabels) as CareerView[]).filter(
+    (item) => isOwner || (item !== "interview" && item !== "study"),
+  );
+  const effectiveView: CareerView =
+    !isOwner && (view === "interview" || view === "study")
+      ? "opportunities"
+      : view;
   return (
     <div className="career-workflow" data-testid="career-workflow">
       <div className="career-toolbar">
         <nav className="career-tabs" aria-label="Career views">
-          {(Object.keys(viewLabels) as CareerView[]).map((item) => (
+          {visibleTabs.map((item) => (
             <button
               key={item}
-              aria-pressed={view === item}
+              aria-pressed={effectiveView === item}
               onClick={() => onView(item)}
             >
               {viewLabels[item]}
@@ -202,9 +219,9 @@ export default function CareerWorkspace({
           {error}
         </p>
       )}
-      {view === "interview" && <InterviewSprint />}
-      {view === "study" && <StudyBibleBrowser />}
-      {view === "opportunities" && (
+      {effectiveView === "interview" && isOwner && <InterviewSprint />}
+      {effectiveView === "study" && isOwner && <StudyBibleBrowser />}
+      {effectiveView === "opportunities" && (
         <>
           <div className="career-heading career-queue-heading">
             <div>
@@ -335,7 +352,9 @@ export default function CareerWorkspace({
                       >
                         <option value="all">All locations</option>
                         <option value="remote">Remote</option>
-                        <option value="hyderabad">Hyderabad</option>
+                        <option value="hyderabad">
+                          {isOwner ? "Hyderabad" : "On-site / Hybrid"}
+                        </option>
                       </select>
                     </label>
                     <label className="career-label">
@@ -516,10 +535,10 @@ export default function CareerWorkspace({
           )}
         </>
       )}
-      {view === "practice" && (
+      {effectiveView === "practice" && (
         <CareerPractice roles={roles} enabled={workflow.enabled} />
       )}
-      {view === "weekly-review" && (
+      {effectiveView === "weekly-review" && (
         <CareerWeeklyReview
           research={workflow.research.value}
           opportunities={records}
@@ -539,27 +558,31 @@ export default function CareerWorkspace({
         </summary>
         <div className="career-stack">
           <div className="career-actions">
-            <Link className="career-button" href="/roadmap?view=curriculum">
-              Curriculum reference
-            </Link>
-            <Link className="career-button" href="/roadmap?view=plan">
-              Career plan guide
-            </Link>
-            <Link
-              className="career-button"
-              href="/roadmap?view=execution&panel=today"
-            >
-              Dated assignments and history
-            </Link>
-            <Link
-              className="career-button"
-              href="/roadmap?view=execution&panel=exams"
-            >
-              Assessments
-            </Link>
-            <Link className="career-button" href="/roadmap?view=germany">
-              Relocation guidance
-            </Link>
+            {isOwner && (
+              <>
+                <Link className="career-button" href="/roadmap?view=curriculum">
+                  Curriculum reference
+                </Link>
+                <Link className="career-button" href="/roadmap?view=plan">
+                  Career plan guide
+                </Link>
+                <Link
+                  className="career-button"
+                  href="/roadmap?view=execution&panel=today"
+                >
+                  Dated assignments and history
+                </Link>
+                <Link
+                  className="career-button"
+                  href="/roadmap?view=execution&panel=exams"
+                >
+                  Assessments
+                </Link>
+                <Link className="career-button" href="/roadmap?view=germany">
+                  Relocation guidance
+                </Link>
+              </>
+            )}
             <Link className="career-button" href="/settings#backup">
               Backup and sync
             </Link>

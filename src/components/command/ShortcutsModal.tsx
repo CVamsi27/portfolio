@@ -10,41 +10,46 @@ export type ShortcutGroup = {
   items: { keys: string[]; description: string }[];
 };
 
-const NOVA_GROUPS: ShortcutGroup[] = [
-  {
-    title: "Global Commands",
-    items: [
-      { keys: ["⌘", "K"], description: "Open Command Palette" },
-      { keys: ["B"], description: "Open study workspace" },
-      { keys: ["?"], description: "Show Keyboard Shortcuts" },
-      { keys: ["T"], description: "Toggle Theme (Dark / Light)" },
-      { keys: ["Esc"], description: "Close Active Dialog / Modal" },
-    ],
-  },
-  {
-    title: "Quick Navigation (Press G then…)",
-    items: [
-      { keys: ["G", "H"], description: "Go to Today Cockpit" },
-      { keys: ["G", "P"], description: "Go to Plan" },
-      { keys: ["G", "E"], description: "Go to Health" },
-      { keys: ["G", "V"], description: "Go to Progress dashboard" },
-      { keys: ["G", "N"], description: "Go to Food" },
-      { keys: ["G", "M"], description: "Go to More" },
-      { keys: ["G", "F"], description: "Go to Motivation" },
-      { keys: ["G", "L"], description: "Go to Rapid Capture / Log" },
-      { keys: ["G", "W"], description: "Go to Physical Workouts" },
-      { keys: ["G", "I"], description: "Go to Intermittent Fasting" },
-      { keys: ["G", "G"], description: "Go to Goals & Trajectory" },
-      { keys: ["G", "A"], description: "Go to Library" },
-      { keys: ["G", "R"], description: "Go to Career Roadmap & Curriculum" },
-      { keys: ["G", "S"], description: "Go to System Settings" },
-    ],
-  },
-  {
-    title: "Execution & Timers",
-    items: [{ keys: ["Enter"], description: "Submit a quick task" }],
-  },
-];
+function buildNovaGroups(isOwner: boolean): ShortcutGroup[] {
+  return [
+    {
+      title: "Global Commands",
+      items: [
+        { keys: ["⌘", "K"], description: "Open Command Palette" },
+        ...(isOwner
+          ? [{ keys: ["B"], description: "Open Deep Study Cockpit" }]
+          : []),
+        { keys: ["?"], description: "Show Keyboard Shortcuts" },
+        { keys: ["T"], description: "Toggle Theme (Dark / Light)" },
+        { keys: ["Esc"], description: "Close Active Dialog / Modal" },
+      ],
+    },
+    {
+      title: "Quick Navigation (Press G then…)",
+      items: [
+        { keys: ["G", "H"], description: "Go to Today" },
+        { keys: ["G", "P"], description: "Go to Plan & Timetable" },
+        { keys: ["G", "T"], description: "Go to Tasks" },
+        { keys: ["G", "E"], description: "Go to Health (Synced)" },
+        { keys: ["G", "V"], description: "Go to Progress Dashboard" },
+        { keys: ["G", "G"], description: "Go to Goals & Trajectory" },
+        { keys: ["G", "F"], description: "Go to Motivation" },
+        { keys: ["G", "A"], description: "Go to Library" },
+        { keys: ["G", "R"], description: "Go to Career" },
+        ...(isOwner
+          ? [{ keys: ["G", "C"], description: "Open Study Roadmap" }]
+          : []),
+        { keys: ["G", "L"], description: "Go to Quick Capture" },
+        { keys: ["G", "M"], description: "Go to Tools" },
+        { keys: ["G", "S"], description: "Go to Settings & Notifications" },
+      ],
+    },
+    {
+      title: "Execution & Timers",
+      items: [{ keys: ["Enter"], description: "Submit a quick task" }],
+    },
+  ];
+}
 
 const PORTFOLIO_SHORTCUTS: { keys: string[]; description: string }[] = [
   { keys: ["⌘K"], description: "Open Universal Command Palette" },
@@ -58,10 +63,6 @@ const PORTFOLIO_SHORTCUTS: { keys: string[]; description: string }[] = [
   { keys: ["C"], description: "Jump to Start a Conversation" },
   { keys: ["T"], description: "Scroll back to the top" },
   { keys: ["R"], description: "Open interactive Résumé Viewer" },
-  {
-    keys: ["B"],
-    description: "Launch Deep Study Cockpit & Anti-Distraction Shield",
-  },
   { keys: ["M"], description: "Toggle Light / Dark Theme" },
   { keys: ["?"], description: "Toggle this Keyboard Shortcuts modal" },
   { keys: ["Esc"], description: "Dismiss this modal" },
@@ -76,13 +77,16 @@ export default function ShortcutsModal({
   open,
   onClose,
   variant = "nova",
+  isOwner = false,
 }: {
   open: boolean;
   onClose: () => void;
   variant?: "nova" | "portfolio";
+  isOwner?: boolean;
 }) {
   const nova = variant === "nova";
   const dialogRef = useDialogFocus(open, onClose);
+  const novaGroups = nova ? buildNovaGroups(isOwner) : [];
 
   if (!open || typeof document === "undefined") return null;
 
@@ -164,7 +168,7 @@ export default function ShortcutsModal({
 
         {nova ? (
           <div className="max-h-[65vh] space-y-6 overflow-y-auto p-5">
-            {NOVA_GROUPS.map((group) => (
+            {novaGroups.map((group) => (
               <div key={group.title}>
                 <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-primary">
                   {group.title}

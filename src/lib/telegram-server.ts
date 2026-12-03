@@ -9,13 +9,14 @@ export function validTelegramChatId(value: unknown): value is string {
   return /^-?\d{1,20}$/.test(chatId) && chatId !== "0";
 }
 
-export function telegramConfigured() {
+export function sharedBotToken(): string | null {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  return token && token.length >= 20 && !/\s/.test(token) ? token : null;
+}
+
+export function telegramConfigured() {
   return Boolean(
-    token &&
-      token.length >= 20 &&
-      !/\s/.test(token) &&
-      validTelegramChatId(process.env.TELEGRAM_CHAT_ID),
+    sharedBotToken() && validTelegramChatId(process.env.TELEGRAM_CHAT_ID),
   );
 }
 
@@ -48,17 +49,20 @@ export async function resolveTelegramOwner(admin: SupabaseClient) {
   throw new Error("Telegram owner account is not configured.");
 }
 
-export function routineMessage(items: RoutineOccurrence[]) {
+export function routineMessage(
+  items: RoutineOccurrence[],
+  timeZone = "Asia/Kolkata",
+) {
   if (!items.length) throw new Error("No routine items to notify.");
   const first = items[0];
   const time = new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
+    timeZone,
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
   }).format(first.scheduledAt);
   const labels = items.map((item) => item.label).join(" + ");
-  return `NOVA routine · ${time}\n${labels}\nLog: https://personal.buildora.work/routine`;
+  return `NOVA routine · ${time}\n${labels}\nCheck: https://personal.buildora.work/routine`;
 }
 
 export type TelegramSendOutcome =
@@ -79,11 +83,16 @@ type TelegramPayload = {
 };
 
 /** Return only a non-identifying destination fingerprint, never chat metadata. */
-export async function getPrivateTelegramChat(fetcher: typeof fetch = fetch) {
-  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
+export async function getPrivateTelegramChatFor(
+  credentials: { botToken: string; chatId: string },
+  fetcher: typeof fetch = fetch,
+) {
+  const token = credentials.botToken.trim();
+  const chatId = credentials.chatId.trim();
   try {
-    if (!telegramConfigured() || !token || !chatId) throw new Error();
+    if (!token || token.length < 20 || /\s/.test(token) || !validTelegramChatId(chatId)) {
+      throw new Error();
+    }
     const response = await fetcher(
       `https://api.telegram.org/bot${token}/getChat`,
       {
@@ -117,14 +126,24 @@ export async function getPrivateTelegramChat(fetcher: typeof fetch = fetch) {
   }
 }
 
+export async function getPrivateTelegramChat(fetcher: typeof fetch = fetch) {
+  const token = sharedBotToken();
+  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
+  if (!telegramConfigured() || !token || !chatId) {
+    throw new Error("Telegram private chat could not be verified.");
+  }
+  return getPrivateTelegramChatFor({ botToken: token, chatId }, fetcher);
+}
+
 /** An ambiguous response must never be treated as a safe retry. */
-export async function sendTelegramMessageOutcome(
+export async function sendTelegramMessageOutcomeFor(
   text: string,
+  credentials: { botToken: string; chatId: string },
   fetcher: typeof fetch = fetch,
 ): Promise<TelegramSendOutcome> {
-  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
-  if (!telegramConfigured() || !token || !chatId)
+  const token = credentials.botToken.trim();
+  const chatId = credentials.chatId.trim();
+  if (!token || token.length < 20 || /\s/.test(token) || !validTelegramChatId(chatId))
     return {
       kind: "rejected",
       code: "telegram-not-configured",
@@ -191,6 +210,21 @@ export async function sendTelegramMessageOutcome(
     };
   }
   return { kind: "unknown", code: "telegram-invalid-response" };
+}
+
+export async function sendTelegramMessageOutcome(
+  text: string,
+  fetcher: typeof fetch = fetch,
+): Promise<TelegramSendOutcome> {
+  const token = sharedBotToken();
+  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
+  if (!telegramConfigured() || !token || !chatId)
+    return {
+      kind: "rejected",
+      code: "telegram-not-configured",
+      retryable: false,
+    };
+  return sendTelegramMessageOutcomeFor(text, { botToken: token, chatId }, fetcher);
 }
 
 /** Retained for existing callers; new dispatches persist the discriminated outcome. */

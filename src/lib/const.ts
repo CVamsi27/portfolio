@@ -140,10 +140,10 @@ export const PROJECTS: Projects[] = [
   },
   {
     title: "Portfolio",
-    description: "Editorial portfolio and personal operating system — host-based edge routing, design system with fluid typography, dark/light fidelity, and PWA support",
+    description: "Editorial engineering portfolio — fluid typography design system, dark/light contrast fidelity, interactive architecture explorers, and technical case studies",
     tech: "React, Next.JS, TypeScript, Tailwind",
-    gitLink: "https://github.com/CVamsi27/portfolio",
-    URL: "https://portfolio.buildora.work/",
+    gitLink: "",
+    URL: "https://www.buildora.work/",
   },
 ];
 

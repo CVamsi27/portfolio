@@ -1,25 +1,35 @@
 "use client";
+import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
 import { DEFAULT_MODULES, usePersonalModules } from "@/lib/personal-modules";
 
-const ACTIVE_MODULES: Array<{
-  id: keyof typeof DEFAULT_MODULES;
-  label: string;
-  hint: string;
-}> = [
-  {
-    id: "study",
-    label: "Career & study timetable",
-    hint: "Show daily hiring blocks and study.buildora.work assignments on Today & Plan.",
-  },
-  {
-    id: "habits",
-    label: "Daily habit checklist",
-    hint: "Optional checklist panel on Today.",
-  },
-];
-
 export default function ModulePreferences() {
+  const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
   const store = usePersonalModules();
+  const ACTIVE_MODULES: Array<{
+    id: keyof typeof DEFAULT_MODULES;
+    label: string;
+    hint: string;
+  }> = [
+    {
+      id: "study",
+      label: isOwner ? "Career & study timetable" : "Custom daily timetable",
+      hint: isOwner
+        ? "Show daily hiring blocks and study.buildora.work assignments on Today & Plan."
+        : "Show your recurring custom timetable blocks on Today & Plan.",
+    },
+    {
+      id: "routine",
+      label: "Routine reminders",
+      hint: "Show daily meal check-in and supplement reminders on Today.",
+    },
+    {
+      id: "habits",
+      label: "Daily habit checklist",
+      hint: "Optional checklist panel on Today.",
+    },
+  ];
   return (
     <section className="rounded-2xl border border-border/70 bg-card/90 p-5 space-y-3" id="modules">
       <div>

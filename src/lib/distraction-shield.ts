@@ -14,7 +14,7 @@
 
 export const DEFAULT_ALLOWLIST = [
   "buildora.work",
-  "study.buildora.work",
+  "personal.buildora.work",
   "notion.com",
   "github.com",
 ];
@@ -249,18 +249,18 @@ export function returnToFocusEarly(
  */
 export function generateTampermonkeyUserscript(
   blocklist = DEFAULT_BLOCKLIST,
-  shieldOrigin = "https://buildora.work"
+  shieldOrigin = "https://personal.buildora.work"
 ): string {
   const matchRules = blocklist
     .map((domain) => `// @match        *://*.${domain}/*`)
     .join("\n");
 
   return `// ==UserScript==
-// @name         Buildora Germany Goal Guardian & Distraction Shield
-// @namespace    https://buildora.work/
+// @name         NOVA Focus & Distraction Shield
+// @namespace    https://personal.buildora.work/
 // @version      1.0.0
-// @description  Intercepts social media distractions and redirects to your Germany relocation goals & focus shield.
-// @author       Vamsi Krishna Chandaluri (Buildora)
+// @description  Intercepts social media distractions and redirects to your personal NOVA focus shield.
+// @author       Buildora NOVA
 ${matchRules}
 // @run-at       document-start
 // @grant        none
@@ -269,9 +269,9 @@ ${matchRules}
 (function() {
   'use strict';
   const targetUrl = encodeURIComponent(window.location.href);
-  const shieldUrl = "${shieldOrigin}/roadmap?shield_target=" + targetUrl + "&shield_block=1";
-  
-  // Replace current page with the Buildora Germany Shield
+  const shieldUrl = "${shieldOrigin}/hub?shield_target=" + targetUrl + "&shield_block=1";
+
+  // Replace current page with the NOVA Focus & Distraction Shield
   window.location.replace(shieldUrl);
 })();
 `;
@@ -285,7 +285,7 @@ export function generateHostsBlockFile(blocklist = DEFAULT_BLOCKLIST): string {
     .map((domain) => `127.0.0.1  ${domain} www.${domain}`)
     .join("\n");
 
-  return `# === Buildora Germany Focus Shield Blocklist ===
+  return `# === NOVA Focus Shield Blocklist ===
 # To activate, run: sudo sh -c 'cat << "EOF" >> /etc/hosts
 ${rows}
 # EOF'

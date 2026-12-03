@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="nova_shell">#0B1215</color>
+    <color name="nova_card">#132026</color>
+    <color name="nova_card_active">#162A32</color>
+    <color name="nova_border">#1D3038</color>
+    <color name="nova_teal">#14B8A6</color>
+    <color name="nova_emerald">#10B981</color>
+    <color name="nova_amber">#F59E0B</color>
+    <color name="nova_red">#EF4444</color>
+    <color name="nova_violet">#A78BFA</color>
+    <color name="nova_text_primary">#F1F5F9</color>
+    <color name="nova_text_secondary">#94A3B8</color>
+    <color name="nova_text_muted">#64748B</color>
+</resources>

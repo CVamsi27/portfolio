@@ -7,6 +7,7 @@ import CareerWorkspace, {
 import { Suspense, useEffect, useMemo, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-store";
+import { isOwnerEmail } from "@/lib/personal-access";
 import {
   alignPersonalTimetable,
   personalSchedule,
@@ -2099,6 +2100,7 @@ export default function RoadmapPage() {
 function RoadmapContent() {
   const routerView = useSearchParams().get("view");
   const { user } = useAuth();
+  const isOwner = isOwnerEmail(user?.email);
   const { value: timetable } = useSyncedStorage<Timetable | null>(
     "timetable_100_days",
     null,
@@ -2210,9 +2212,10 @@ function RoadmapContent() {
   };
 
   const today = istDateTime().date;
-  const germanyPlan = isGermanyRoadmap(career?.germanyRoadmap)
-    ? career.germanyRoadmap
-    : null;
+  const germanyPlan =
+    isOwner && isGermanyRoadmap(career?.germanyRoadmap)
+      ? career.germanyRoadmap
+      : null;
   const days = (() => {
     const saved = timetable?.days?.length ? timetable.days : curriculum.days;
     const source = alignPersonalTimetable(user?.email, {
@@ -2410,15 +2413,21 @@ function RoadmapContent() {
     },
   ];
 
-  if (
+  const nonOwnerWorkspace =
+    !isOwner ||
     [
       "interview",
       "study",
       "opportunities",
       "practice",
       "weekly-review",
-    ].includes(section)
-  ) {
+    ].includes(section);
+  if (nonOwnerWorkspace) {
+    const safeView: CareerView =
+      !isOwner &&
+      !["opportunities", "practice", "weekly-review"].includes(section)
+        ? "opportunities"
+        : (section as CareerView);
     return (
       <RequireAuth>
         <PersonalShell
@@ -2430,7 +2439,7 @@ function RoadmapContent() {
           <Suspense
             fallback={<p role="status">Loading your career workspace…</p>}
           >
-            <CareerWorkspace view={section as CareerView} onView={setSection} />
+            <CareerWorkspace view={safeView} onView={setSection} />
           </Suspense>
         </PersonalShell>
       </RequireAuth>
