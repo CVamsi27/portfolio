@@ -44,6 +44,12 @@ self.addEventListener("install", (event) => {
   );
 });
 
+// Update handoff: the app shell can force-activate a waiting worker
+// when the user taps "Refresh" on the new-version banner.
+self.addEventListener("message", (event) => {
+  if (event.data === "SKIP_WAITING") self.skipWaiting();
+});
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {

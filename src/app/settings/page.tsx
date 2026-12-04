@@ -10,6 +10,7 @@ import FocusPreferences from "@/components/personal/FocusPreferences";
 import ModulePreferences from "@/components/personal/ModulePreferences";
 
 import { useEffect, useRef, useState } from "react";
+import { useLocalDayKey } from "@/lib/use-local-day";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import PersonalShell from "@/components/trackers/PersonalShell";
@@ -72,6 +73,7 @@ export default function SettingsPage() {
   useMigrateGoal();
   const { prefs, setPrefs, isSetup } = useUserPrefs();
   const { theme, setTheme } = useTheme();
+  const localDayKey = useLocalDayKey();
   const [settingsView, setSettingsView] = useState("profile");
   const telegramDetailsRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -374,9 +376,23 @@ export default function SettingsPage() {
         </div>
         <div hidden={settingsView !== "notifications"} className="space-y-5">
           <NativeNotifications />
-          <details ref={telegramDetailsRef} className="workspace-disclosure" open>
-            <summary>Telegram &amp; custom scheduled messages</summary>
-            <TelegramStudio />
+          <details
+            ref={telegramDetailsRef}
+            className="workspace-disclosure"
+            open={false}
+          >
+            <summary>
+              Telegram — optional legacy channel (kept while native
+              notifications are being validated)
+            </summary>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Native push above is the primary notification channel. Telegram
+              only fires if you explicitly connect it here, and it will be
+              removed in a future release once native delivery is proven.
+            </p>
+            <div className="mt-3">
+              <TelegramStudio />
+            </div>
           </details>
           <Link className="inline-action" href="/plan?view=timetable">
             Customize timetable &amp; links
@@ -593,7 +609,11 @@ export default function SettingsPage() {
           </details>
           <details className="workspace-disclosure" open>
             <summary>Google Health Connect devices and imports</summary>
-            <HealthConnections date={dateKey()} />
+            {localDayKey ? (
+              <HealthConnections date={localDayKey} />
+            ) : (
+              <p role="status">Loading health imports…</p>
+            )}
           </details>
           {user && (
             <section className="rounded-xl border border-border p-4 text-sm">

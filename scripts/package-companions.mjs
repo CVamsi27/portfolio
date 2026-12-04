@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const downloadsDir = path.join(rootDir, "public", "downloads");
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 // Companion binaries are published as GitHub Release assets (companion-v* tags
 // via .github/workflows/companion-packages.yml). public/downloads/ is a local
 // build output directory and is gitignored.

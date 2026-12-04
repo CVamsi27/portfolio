@@ -20,10 +20,17 @@ import type { CompletedChapterRecord } from "./study-focus";
 import type { RecoveryEntry } from "@/components/personal/RecoveryTracker";
 import type { HabitCompletion } from "@/components/personal/HabitChecklist";
 import type { RoutineHistory } from "./routine-reminders";
+import { useHydrated } from "./use-hydrated";
 export function usePersonalProgress(days = 30, endDate?: string) {
   const now = useNow(60_000);
   const { prefs } = useUserPrefs();
-  const end = endDate || zonedDate(now, calendarZone(prefs.timeZone));
+  // Hydration-stable end day: server render and first paint agree on the
+  // canonical UTC day, then the device's own zone takes over after mount —
+  // calendarZone() otherwise resolves to the host timezone on the server and
+  // the device timezone during hydration, mismatching whenever they differ.
+  const hydrated = useHydrated();
+  const end =
+    endDate || zonedDate(now, hydrated ? calendarZone(prefs.timeZone) : "UTC");
   const nutrition = useNutrition();
   const workouts = useWorkouts();
   const tasks = useTodos();

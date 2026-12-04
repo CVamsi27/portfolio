@@ -1,5 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { seed } from "./helpers";
+
+/**
+ * Telegram is an opt-in legacy channel behind a collapsed disclosure —
+ * open it before interacting with the studio (again after every reload).
+ */
+async function openTelegramStudio(page: Page) {
+  await page
+    .getByText("Telegram — optional legacy channel", { exact: false })
+    .click();
+  const studio = page.getByTestId("telegram-studio");
+  await expect(studio).toBeVisible();
+  return studio;
+}
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/push/config", (route) =>
@@ -66,8 +79,7 @@ test("settings exposes native Web Push and self-service Telegram Studio without 
     page.getByRole("button", { name: "Send Test Notification", exact: true }),
   ).toBeVisible();
 
-  const studio = page.getByTestId("telegram-studio");
-  await expect(studio).toBeVisible();
+  const studio = await openTelegramStudio(page);
   await expect(
     studio.getByRole("heading", { name: "Your Telegram connection", exact: true }),
   ).toBeVisible();
@@ -85,7 +97,7 @@ test("users can create, validate, persist, and delete custom scheduled Telegram 
   await seed(page);
   await page.goto("/settings#notifications");
 
-  const studio = page.getByTestId("telegram-studio");
+  const studio = await openTelegramStudio(page);
   await studio.getByPlaceholder("e.g. Evening Food & Steps Check").fill("Night check-in");
   await studio
     .getByPlaceholder(/Today's goal:/)
@@ -109,7 +121,7 @@ test("users can create, validate, persist, and delete custom scheduled Telegram 
   await expect(studio.getByText(/Night check-in/)).toBeVisible();
 
   await page.reload();
-  const reloadedStudio = page.getByTestId("telegram-studio");
+  const reloadedStudio = await openTelegramStudio(page);
   await expect(reloadedStudio.getByText(/Night check-in/)).toBeVisible();
 
   await reloadedStudio
@@ -156,7 +168,7 @@ test("saving self-service Telegram settings posts sanitized config", async ({
   });
 
   await page.goto("/settings#notifications");
-  const studio = page.getByTestId("telegram-studio");
+  const studio = await openTelegramStudio(page);
   await studio.getByPlaceholder("e.g. 123456789").fill("987654321");
   await studio.getByPlaceholder("America/New_York").fill("Europe/Berlin");
   await studio

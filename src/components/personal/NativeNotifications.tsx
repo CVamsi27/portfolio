@@ -53,6 +53,14 @@ export default function NativeNotifications() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [recent, setRecent] = useState<
+    Array<{
+      title: string | null;
+      body: string | null;
+      url: string | null;
+      delivered_at: string | null;
+    }>
+  >([]);
 
   const refreshState = useCallback(async () => {
     if (typeof window === "undefined") return;
@@ -106,6 +114,22 @@ export default function NativeNotifications() {
       } catch {
         // Subscription state remains local if offline.
       }
+    }
+
+    // In-app history of dispatched OS notifications (RLS: own rows only).
+    try {
+      const supabase = getSupabase();
+      if (supabase) {
+        const { data } = await supabase
+          .from("push_deliveries")
+          .select("title,body,url,delivered_at")
+          .eq("status", "sent")
+          .order("delivered_at", { ascending: false })
+          .limit(8);
+        setRecent((data ?? []) as typeof recent);
+      }
+    } catch {
+      // History is best-effort; the section simply stays empty.
     }
   }, []);
 
@@ -403,6 +427,37 @@ export default function NativeNotifications() {
           generic for privacy)
         </span>
       </label>
+
+      {recent.length > 0 && (
+        <div className="rounded-xl border border-border/60 bg-background/40 p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Recent app notifications
+          </p>
+          <ul className="mt-2 space-y-2">
+            {recent.map((item, index) => (
+              <li
+                key={`${item.delivered_at ?? "pending"}-${index}`}
+                className="text-xs"
+              >
+                <span className="font-medium text-foreground">
+                  {item.title ?? "NOVA reminder"}
+                </span>
+                {item.body ? (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    — {item.body}
+                  </span>
+                ) : null}
+                {item.delivered_at ? (
+                  <span className="ml-1 text-[10px] text-muted-foreground/70">
+                    {new Date(item.delivered_at).toLocaleString()}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {!subscribed ? (

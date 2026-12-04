@@ -11,6 +11,7 @@ import {
 } from "@/lib/push-server";
 import {
   validSchedule,
+  zonedDate,
   type RoutineHistory,
   type RoutineSchedule,
 } from "@/lib/routine-reminders";
@@ -21,6 +22,13 @@ import {
   validCustomTelegramMessage,
   validTimeZone,
 } from "@/lib/user-telegram";
+import {
+  careerTelegramMayBeDue,
+  dueCareerNotifications,
+  validCareerTelegramPreferences,
+} from "@/lib/career-telegram";
+import { HIRING_ENGINE_SCHEDULE_REVISION } from "@/lib/personal-timetable";
+import type { JobPlan } from "@/lib/job-plan";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -50,6 +58,9 @@ async function claimAndSendPush(
       .update({
         status: "sent",
         delivered_at: new Date().toISOString(),
+        title: item.payload.title,
+        body: item.payload.body,
+        url: item.payload.url,
       })
       .eq("user_id", userId)
       .eq("delivery_id", item.id);
@@ -113,6 +124,7 @@ export async function GET(request: Request) {
             "routine:history",
             "timetable:template",
             "telegram:messages",
+            "career:telegram-preferences",
             "prefs",
             "goal",
           ]);
@@ -207,6 +219,64 @@ export async function GET(request: Request) {
               tag: msg.id,
             },
           });
+        }
+
+        // Career sprint digests — the native (Web Push) mirror of the legacy
+        // Telegram career channel; fires only for opted-in accounts.
+        const careerPrefs = valueOf("career:telegram-preferences");
+        if (
+          validCareerTelegramPreferences(careerPrefs) &&
+          careerTelegramMayBeDue(careerPrefs, now)
+        ) {
+          const sprintBypass =
+            careerPrefs.planMode === "hiring-sprint" &&
+            zonedDate(now, careerPrefs.timezone) >=
+              HIRING_ENGINE_SCHEDULE_REVISION.effectiveOn;
+          let careerPlan: JobPlan | undefined;
+          let executionValue: unknown = {};
+          if (!sprintBypass) {
+            const [career, execution] = await Promise.all([
+              admin
+                .from("tracker_data")
+                .select("plan:value->germanyRoadmap->execution->jobPlan")
+                .eq("user_id", subscription.user_id)
+                .eq("key", "career_command_center")
+                .maybeSingle(),
+              admin
+                .from("tracker_data")
+                .select("value")
+                .eq("user_id", subscription.user_id)
+                .eq("key", "career_execution_state")
+                .maybeSingle(),
+            ]);
+            if (!career.error && !execution.error) {
+              careerPlan = career.data?.plan as JobPlan | undefined;
+              executionValue = execution.data?.value;
+            }
+          }
+          const careerTitle: Record<string, string> = {
+            "career-digest": "Career digest",
+            "career-study": "Learning block due",
+            "career-project": "Project block due",
+          };
+          for (const notification of dueCareerNotifications(
+            careerPlan,
+            executionValue,
+            careerPrefs,
+            now,
+          )) {
+            itemsToSend.push({
+              id: createHash("sha256")
+                .update(`push-career:${subscription.endpoint}:${notification.id}`)
+                .digest("hex"),
+              payload: {
+                title: careerTitle[notification.kind] ?? "NOVA career sprint",
+                body: notification.text,
+                url: "/roadmap",
+                tag: notification.id,
+              },
+            });
+          }
         }
 
         for (const dispatchItem of itemsToSend) {

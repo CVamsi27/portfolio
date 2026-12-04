@@ -8,10 +8,17 @@ import {
   healthThrottle,
   HealthApiError,
 } from "@/lib/health-connect-server";
+import { isOwnerEmail } from "@/lib/personal-access";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
     const user = await healthOwner(request);
+    // Personal health data is pinned to the owner account only.
+    if (!isOwnerEmail(user.email))
+      throw new HealthApiError(
+        "Health pairing is limited to the NOVA owner account.",
+        403,
+      );
     await healthThrottle(request, "claim", user.id);
     const body = (await healthBody(request, 1000)) as { code?: unknown };
     if (
