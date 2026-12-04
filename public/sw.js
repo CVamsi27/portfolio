@@ -66,12 +66,9 @@ self.addEventListener("fetch", (event) => {
   // login and static assets. Activation purges caches from earlier releases.
   if (RESTRICTED_HOST) return;
 
-  // Never cache API, auth-adjacent traffic, or large companion package downloads.
-  if (
-    url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/sb-") ||
-    url.pathname.startsWith("/downloads/")
-  ) {
+  // Never cache API or auth-adjacent traffic. Companion packages are
+  // GitHub Release assets on another origin and never reach this worker.
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/sb-")) {
     return;
   }
 

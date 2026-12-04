@@ -19,6 +19,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const downloadsDir = path.join(rootDir, "public", "downloads");
 const VERSION = "0.2.0";
+// Companion binaries are published as GitHub Release assets (companion-v* tags
+// via .github/workflows/companion-packages.yml). public/downloads/ is a local
+// build output directory and is gitignored.
+const RELEASE_ASSET_BASE = `https://github.com/CVamsi27/portfolio/releases/download/companion-v${VERSION}`;
 
 const allowDebugFallback = process.argv.includes("--allow-debug");
 
@@ -297,7 +301,7 @@ const targetApk = path.join(downloadsDir, "nova-companion-android.apk");
 copyFileSync(sourceApk, targetApk);
 const androidApkMeta = fileInfo(
   targetApk,
-  "/downloads/nova-companion-android.apk",
+  `${RELEASE_ASSET_BASE}/nova-companion-android.apk`,
   { buildVariant: sourceApk === releaseApk ? "release" : "debug" },
 );
 
@@ -316,7 +320,7 @@ if (existsSync("/usr/bin/plutil")) {
 }
 const iphoneProfileMeta = fileInfo(
   targetMobileConfig,
-  "/downloads/nova-iphone.mobileconfig",
+  `${RELEASE_ASSET_BASE}/nova-iphone.mobileconfig`,
 );
 
 // 3. Apple Health Shortcut (.shortcut) — signed ONLY via macOS `shortcuts sign`
@@ -327,7 +331,7 @@ const targetShortcut = path.join(
 rmSync(targetShortcut, { force: true });
 let iphoneShortcutMeta = {
   filename: "nova-apple-health-sync.shortcut",
-  href: "/downloads/nova-apple-health-sync.shortcut",
+  href: `${RELEASE_ASSET_BASE}/nova-apple-health-sync.shortcut`,
   bytes: 0,
   sha256: null,
   available: false,
@@ -365,7 +369,7 @@ if (
       chmodSync(targetShortcut, 0o644);
       iphoneShortcutMeta = fileInfo(
         targetShortcut,
-        "/downloads/nova-apple-health-sync.shortcut",
+        `${RELEASE_ASSET_BASE}/nova-apple-health-sync.shortcut`,
         { signed: true },
       );
     } else {
@@ -392,7 +396,7 @@ execFileSync(
 );
 const iosCompanionZipMeta = fileInfo(
   targetIosZip,
-  "/downloads/nova-ios-companion.zip",
+  `${RELEASE_ASSET_BASE}/nova-ios-companion.zip`,
 );
 
 const manifest = {

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import manifest from "../public/downloads/manifest.json";
+import { COMPANION_PACKAGES } from "../src/lib/companion-downloads";
 import { seed } from "./helpers";
 
 test("health pairing reviews permissions and displays server errors without claiming a connection", async ({
@@ -101,9 +101,8 @@ test("imported records preserve sources and disconnect requires an explicit devi
   await expect(page.getByText("72 kg", { exact: true })).toBeVisible();
 });
 
-test("downloadable Android APK and iOS packages render direct links and serve native content types", async ({
+test("downloadable Android APK and iOS packages link to GitHub Release assets", async ({
   page,
-  request,
 }) => {
   await seed(page);
   await page.route("**/api/health-connect/devices", (route) =>
@@ -119,7 +118,7 @@ test("downloadable Android APK and iOS packages render direct links and serve na
   });
   await expect(apkLink).toHaveAttribute(
     "href",
-    "/downloads/nova-companion-android.apk",
+    COMPANION_PACKAGES.androidApk.href,
   );
   await expect(apkLink).toHaveAttribute(
     "download",
@@ -131,7 +130,15 @@ test("downloadable Android APK and iOS packages render direct links and serve na
   });
   await expect(profileLink).toHaveAttribute(
     "href",
-    "/downloads/nova-iphone.mobileconfig",
+    COMPANION_PACKAGES.iphoneProfile.href,
+  );
+
+  const shortcutLink = page.getByRole("link", {
+    name: /Download Apple Health Shortcut/i,
+  });
+  await expect(shortcutLink).toHaveAttribute(
+    "href",
+    COMPANION_PACKAGES.iphoneShortcut.href,
   );
 
   const zipLink = page.getByRole("link", {
@@ -139,47 +146,6 @@ test("downloadable Android APK and iOS packages render direct links and serve na
   });
   await expect(zipLink).toHaveAttribute(
     "href",
-    "/downloads/nova-ios-companion.zip",
+    COMPANION_PACKAGES.iosCompanionZip.href,
   );
-
-  const apkRes = await request.get("/downloads/nova-companion-android.apk");
-  expect(apkRes.status()).toBe(200);
-  expect(apkRes.headers()["content-type"]).toContain(
-    "application/vnd.android.package-archive",
-  );
-  const apkBody = await apkRes.body();
-  expect(apkBody.subarray(0, 2).toString("utf8")).toBe("PK");
-
-  const profileRes = await request.get("/downloads/nova-iphone.mobileconfig");
-  expect(profileRes.status()).toBe(200);
-  expect(profileRes.headers()["content-type"]).toContain(
-    "application/x-apple-aspen-config",
-  );
-  expect(await profileRes.text()).toContain("<plist");
-
-  const zipRes = await request.get("/downloads/nova-ios-companion.zip");
-  expect(zipRes.status()).toBe(200);
-  expect(zipRes.headers()["content-type"]).toContain("application/zip");
-  expect((await zipRes.body()).subarray(0, 2).toString("utf8")).toBe("PK");
-
-  if (
-    manifest.packages.iphoneShortcut.available &&
-    manifest.packages.iphoneShortcut.signed
-  ) {
-    const shortcutLink = page.getByRole("link", {
-      name: /Download Apple Health Shortcut/i,
-    });
-    await expect(shortcutLink).toHaveAttribute(
-      "href",
-      "/downloads/nova-apple-health-sync.shortcut",
-    );
-    const shortcutRes = await request.get(
-      "/downloads/nova-apple-health-sync.shortcut",
-    );
-    expect(shortcutRes.status()).toBe(200);
-    expect(shortcutRes.headers()["content-type"]).toContain(
-      "application/octet-stream",
-    );
-    expect((await shortcutRes.body()).byteLength).toBeGreaterThan(1000);
-  }
 });

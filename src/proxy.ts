@@ -121,16 +121,15 @@ export default async function proxy(req: NextRequest) {
   }
 
   // Static image/font/document assets are app-agnostic on public hosts,
-  // EXCEPT private personal imagery, NOVA icons, companion downloads, and service worker scripts.
+  // EXCEPT private personal imagery, NOVA icons, and service worker scripts.
+  // Companion packages are distributed via GitHub Releases, not this site.
   const isPersonalAsset =
     url.pathname.startsWith("/images/motivation/") ||
-    url.pathname.startsWith("/downloads/") ||
     url.pathname === "/icons/nova.svg" ||
     /^\/icons\/icon-\d+(?:-maskable)?\.png$/i.test(url.pathname);
   const isStaticAsset =
     (!isPersonalAsset || isLocal) &&
     (url.pathname.startsWith("/icons/") ||
-      url.pathname.startsWith("/downloads/") ||
       /\.(?:svg|png|jpg|jpeg|gif|webp|pdf|ico)$/i.test(url.pathname));
 
   // SEO documents (sitemap, robots) are static metadata — serve from any host

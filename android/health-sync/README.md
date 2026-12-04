@@ -23,7 +23,7 @@ Pin any widget in one tap from the **Today** tab inside the app, or long-press y
 
 Install NOVA directly on any Android 9+ phone without running Gradle or ADB:
 
-1. Open **`https://personal.buildora.work/health?view=connections`** on your phone (or download [`../../public/downloads/nova-companion-android.apk`](../../public/downloads/nova-companion-android.apk) directly).
+1. Open **`https://personal.buildora.work/health?view=connections`** on your phone (or download the APK directly from [GitHub Releases](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-companion-android.apk)).
 2. Tap **Download Android APK** and open the downloaded APK file to install **NOVA**.
 3. Grant **Health Connect** read permissions (including Nutrition), pair with your expiring 16-character code, tap **Sync now**, and pin the widgets on your home screen.
 
@@ -35,7 +35,7 @@ If you want to modify and recompile the Android companion from source, use JDK 1
 ./gradlew testDebugUnitTest assembleRelease lintDebug
 ```
 
-Then run `pnpm companions:package` from the repository root to refresh [`../../public/downloads/nova-companion-android.apk`](../../public/downloads/nova-companion-android.apk).
+Then run `pnpm companions:package` from the repository root to refresh the gitignored `public/downloads/` build output. Pushing a `companion-v*` tag publishes the packages automatically: [.github/workflows/companion-packages.yml](../../.github/workflows/companion-packages.yml) rebuilds everything in CI and attaches the binaries to a GitHub Release.
 
 ## Server contract
 

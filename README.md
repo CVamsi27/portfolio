@@ -1,12 +1,37 @@
-# Editorial Portfolio & NOVA Personal Execution OS
+# NOVA — Personal Execution OS & Editorial Portfolio
 
-One Next.js 16 TypeScript codebase serving two strictly separated web experiences by request host at [src/proxy.ts](src/proxy.ts), backed by native Android and iOS health-sync companions.
+[![CI](https://github.com/CVamsi27/portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/CVamsi27/portfolio/actions/workflows/ci.yml)
+![Companion release](https://img.shields.io/badge/companion-v0.2.0-18181b?logo=github&label=release)
+
+One Next.js 16 + TypeScript codebase serving two strictly separated experiences by request host ([src/proxy.ts](src/proxy.ts)), with native Android and iOS companions that turn any phone into a **personal goals, reminders & motivation machine**:
+
+- a **time-to-time changing timetable** with quick links,
+- a **health tracker** (steps, calories consumed vs budget, sleep, weight, hydration),
+- **2 PM lunch / 6 PM snacks / 9 PM dinner** meal-logging reminders fed from Health Connect / Apple Health,
+- and home-screen **widgets** for all of the above.
 
 | Surface | Host | Audience & Policy |
 |---|---|---|
-| **Public Portfolio** | `buildora.work`, `www.buildora.work`, `portfolio.buildora.work` | Public software engineering portfolio, architecture dossiers, and `/work/*` case studies only. Redirects personal routes, `/sw.js`, `/icons/nova.svg`, and `/images/motivation/*` back to `/` (`307`), and returns `404` for companion machine endpoints. |
-| **NOVA Workspace** | `personal.buildora.work` | Private multi-user execution, timetable, motivation, reminder, and read-only health workspace. Non-indexable (`Disallow: /` in [src/app/robots.ts](src/app/robots.ts) + `noindex, nofollow` metadata in [src/app/layout.tsx](src/app/layout.tsx)). Verified Google OAuth sessions receive an isolated account workspace; owner-specific study modules remain gated to the owner account (`isOwnerEmail`). |
-| **Local Development** | `localhost:3000` | Full local workspace and E2E test surface; runs offline with browser storage when Supabase env vars are blank. |
+| **Public Portfolio** | `buildora.work`, `www.buildora.work`, `portfolio.buildora.work` | Public portfolio, architecture dossiers, and `/work/*` case studies only. Personal routes, `/sw.js`, NOVA icons, and private imagery redirect (`307`) to `/`; companion machine endpoints return `404`. |
+| **NOVA Workspace** | `personal.buildora.work` | Private multi-user execution, timetable, motivation, reminder, and read-only health workspace. Non-indexable (`Disallow: /` + `noindex, nofollow`). Verified Google OAuth sessions get an isolated workspace; owner study modules stay gated (`isOwnerEmail`). |
+| **Local Development** | `localhost:3000` | Full local workspace and E2E surface; runs offline on browser storage when Supabase env vars are blank. |
+
+---
+
+## 📲 Install the NOVA phone app (GitHub Releases)
+
+Every companion package is published as a **[GitHub Release](https://github.com/CVamsi27/portfolio/releases) asset** — no git clone, no Gradle, ADB, Xcode, or terminal commands. The same links are wired into the app at **`personal.buildora.work/health?view=connections`** and **Settings → Native Notifications**.
+
+| Platform | Download | What you get |
+|---|---|---|
+| **Android 9+** | [`nova-companion-android.apk`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-companion-android.apk) · 3.1 MB | Read-only Health Connect sync, home-screen widget suite (live timetable + links, steps & calories vs budget, motivation), and 2 PM / 6 PM / 9 PM meal reminders. |
+| **iPhone / iPad** | [`nova-iphone.mobileconfig`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-iphone.mobileconfig) · 11 KB | Installs NOVA as a full-screen Home Screen app with iOS 16.4+ native Web Push. |
+| **iPhone Apple Health** | [`nova-apple-health-sync.shortcut`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-apple-health-sync.shortcut) · 22 KB | Signed Shortcut that pushes Apple Health metrics to `/api/health-connect/sync` with a one-time bearer token. |
+| **iPhone SwiftUI (Xcode)** | [`nova-ios-companion.zip`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-ios-companion.zip) · 14 KB | SwiftUI + HealthKit + WidgetKit source bundle ([ios/NovaCompanion/](ios/NovaCompanion/)). |
+
+> **Apple iOS note:** Safari cannot sideload raw `.ipa` installers outside the App Store or TestFlight, so the `.mobileconfig` profile installs the full-screen PWA + native Web Push directly, while Apple Health syncs via the signed Shortcut or the SwiftUI bundle.
+
+Binaries never live in this repository — [scripts/package-companions.mjs](scripts/package-companions.mjs) writes them to the gitignored `public/downloads/` build output, and pushing a `companion-v*` tag makes [.github/workflows/companion-packages.yml](.github/workflows/companion-packages.yml) rebuild and attach them to a GitHub Release (see [Publishing a companion release](#publishing-a-companion-release)).
 
 ---
 
@@ -24,8 +49,8 @@ Request ─▶ src/proxy.ts (host router & access gate)
   │         ├─ Companion APIs: Android Health Connect + iPhone Apple Health (/api/health-connect/*)
   │         └─ Alerts: Native Web Push (public/sw.js + /api/push/*) & per-user Telegram (/api/telegram/*)
   │
-  └─ Companion Apps
-       ├─ android/health-sync/  (Kotlin, Health Connect read-only sync, Glance widget, WorkManager)
+  └─ Companion Apps (binaries distributed via GitHub Releases)
+       ├─ android/health-sync/  (Kotlin, Health Connect read-only sync, widget suite, WorkManager/AlarmManager)
        └─ ios/NovaCompanion/    (SwiftUI, HealthKit read-only sync, WidgetKit, UNUserNotificationCenter)
 ```
 
@@ -34,35 +59,17 @@ Request ─▶ src/proxy.ts (host router & access gate)
 ## Key Capabilities
 
 ### Public Portfolio (`buildora.work`)
-- **Work & Technical Dossiers** — Interactive project catalog and `/work/[slug]` case studies covering architecture choices, verification strategies, and live previews.
-- **Keyboard-First Navigation** — Portfolio command palette (`⌘K`), interactive terminal drawer (`~`), résumé viewer (`R`), theme toggle (`M`), and keyboard shortcuts sheet (`?`).
-- **Strict Boundary Isolation** — Isolated navigation component (`PortfolioNavbar` in [src/components/Navbar.tsx](src/components/Navbar.tsx)), static sitemap/SEO routes, and baseline security headers.
+- **Work & Technical Dossiers** — Interactive project catalog and `/work/[slug]` case studies covering architecture choices and verification strategies.
+- **Keyboard-First Navigation** — Command palette (`⌘K`), terminal drawer (`~`), résumé viewer (`R`), theme toggle (`M`), shortcuts sheet (`?`).
+- **Strict Boundary Isolation** — Isolated [PortfolioNavbar](src/components/Navbar.tsx), static sitemap/SEO routes, baseline security headers.
 
 ### NOVA Workspace (`personal.buildora.work`)
-Every verified Google user gets their own personalized workspace (`isAllowedPersonalUser`):
-- **Personalized Goals & Motivation (`/hub?setup=1`, `/goal`, `/motivation`)** — New users choose their own goal title, category, optional destination country/pathway, daily metric target, milestones, and step/calorie budgets via guided setup ([src/components/Questionnaire.tsx](src/components/Questionnaire.tsx)) or the Goals workspace. Every account's motivation banner, reminders, and encouragement track their own saved goal.
-- **Custom Recurring Timetable & Links (`/plan?view=timetable`)** — Create weekday, weekend, or daily recurring time blocks with attached quick links ([src/components/daily/TimetableEditor.tsx](src/components/daily/TimetableEditor.tsx)). Blocks populate Today (`/hub`), Plan (`/plan`), native/Telegram notifications, and phone home-screen widgets (`/api/health-connect/widget`).
-- **Automated Read-Only Health (`/health`)** — All steps, sleep (with Deep/REM/Light stages), workouts, active calories, nutrition food calories vs budget, hydration, weight, and resting heart rate import automatically from **Google Health Connect** (Android) or **Apple Health** (iPhone Shortcuts or `ios/NovaCompanion/`).
-  - Manual food, water, workout, and fasting logging have been retired: `/food`, `/workout-tracking`, `/intermittent-fasting`, and `/weight-loss` redirect cleanly to `/health`, and `/api/nutrition/*` endpoints return `410`.
-- **Self-Service Telegram Studio & Native Web Push (`/settings#notifications`)** — Connect your own Telegram chat ID/bot token and configure custom scheduled messages with dynamic placeholders (`{{date}}`, `{{goal}}`, `{{steps}}`, `{{calories}}`) via [src/components/personal/TelegramStudio.tsx](src/components/personal/TelegramStudio.tsx). Subscribe to OS Web Push alerts via [src/components/personal/NativeNotifications.tsx](src/components/personal/NativeNotifications.tsx) and [public/sw.js](public/sw.js) across desktop, Android, and iOS 16.4+ Home Screen PWAs.
-- **Tasks, Focus, Review, Library & Sharing** — Priority task capture (`/todo`), focus sprint timer (`/plan?view=focus`), weekly journal review (`/review`), personal archive (`/archive`), expiring multi-image Share drops (`/share`), and full JSON backup/restore (`/settings#data`).
-
----
-
-## Companion Apps
-
-Zero-terminal installable packages live at **`https://personal.buildora.work/health?view=connections`** (no Gradle, ADB, Xcode, or CLI commands needed for end users):
-
-| Platform | Direct Package | What It Installs |
-|---|---|---|
-| **Android (9+)** | [`public/downloads/nova-companion-android.apk`](public/downloads/nova-companion-android.apk) (`v0.2.0`) | Read-only Google Health Connect sync, home screen timetable/health widgets, and meal reminders. |
-| **iPhone / iPad** | [`public/downloads/nova-iphone.mobileconfig`](public/downloads/nova-iphone.mobileconfig) | Installs NOVA as a full-screen iPhone Home Screen app with iOS 16.4+ Web Push notifications. |
-| **iPhone Apple Health** | [`public/downloads/nova-apple-health-sync.shortcut`](public/downloads/nova-apple-health-sync.shortcut) | Signed Apple Shortcut template paired with one-time Bearer tokens generated on `/health?view=connections`. |
-| **iPhone SwiftUI (Xcode)** | [`public/downloads/nova-ios-companion.zip`](public/downloads/nova-ios-companion.zip) | Packaged SwiftUI + HealthKit + WidgetKit source bundle ([ios/NovaCompanion/](ios/NovaCompanion/)). |
-
-> **Apple iOS note:** Safari cannot sideload raw `.ipa` installers outside the App Store or TestFlight, so `.mobileconfig` installs the full-screen PWA + native Web Push directly while Apple Health syncs via Shortcuts or the downloadable SwiftUI bundle.
-
-For contributor/developer source builds, see [android/health-sync/README.md](android/health-sync/README.md) and [ios/NovaCompanion/README.md](ios/NovaCompanion/README.md).
+Every verified Google user gets their own personalized workspace:
+- **Goals & Motivation (`/hub?setup=1`, `/goal`, `/motivation`)** — Guided setup for goal title, category, destination country/pathway, daily metric target, and step/calorie budgets ([Questionnaire.tsx](src/components/Questionnaire.tsx)). Motivation banners, reminders, and encouragement track each account's own saved goal.
+- **Recurring Timetable & Links (`/plan?view=timetable`)** — Weekday/weekend/daily time blocks with attached quick links ([TimetableEditor.tsx](src/components/daily/TimetableEditor.tsx)). Blocks populate Today, Plan, native/Telegram notifications, and phone widgets (`/api/health-connect/widget`).
+- **Automated Read-Only Health (`/health`)** — Steps, sleep (Deep/REM/Light), workouts, active calories, food calories vs budget, hydration, weight, and resting heart rate import automatically from **Google Health Connect** (Android companion) or **Apple Health** (iPhone). Manual food/water/workout/fasting logging is retired — `/food`, `/workout-tracking`, `/intermittent-fasting`, and `/weight-loss` redirect to `/health`, and `/api/nutrition/*` returns `410`.
+- **Telegram Studio & Native Web Push (`/settings#notifications`)** — Bring your own Telegram bot token/chat ID and schedule custom messages with `{{date}}`, `{{goal}}`, `{{steps}}`, `{{calories}}` placeholders ([TelegramStudio.tsx](src/components/personal/TelegramStudio.tsx)); subscribe to OS Web Push alerts across desktop, Android, and iOS 16.4+ ([NativeNotifications.tsx](src/components/personal/NativeNotifications.tsx)).
+- **Tasks, Focus, Review, Library & Sharing** — Priority tasks (`/todo`), focus sprints (`/plan?view=focus`), weekly review (`/review`), personal archive (`/archive`), expiring multi-image Share drops (`/share`), and full JSON backup/restore (`/settings#data`).
 
 ---
 
@@ -73,20 +80,23 @@ Supabase variables are optional for local-only development; on `personal.buildor
 | Variable | Purpose |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL (leave blank locally for browser-only mode) |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`) | Public anon/publishable key for Google OAuth & RLS-scoped sync |
-| `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`) | Server-only key for `/api/share/[shareId]`, `/api/push/dispatch`, and `/api/telegram/dispatch` (never prefix with `NEXT_PUBLIC_`) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `…_ANON_KEY`) | Public anon key for Google OAuth & RLS-scoped sync |
+| `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEY`) | Server-only key for `/api/share/[shareId]`, `/api/push/dispatch`, `/api/telegram/dispatch` (never prefix with `NEXT_PUBLIC_`) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Web Push VAPID keys for background OS notifications |
-| `TELEGRAM_BOT_TOKEN` | Optional shared server Telegram bot fallback for per-user Telegram Studio configs |
+| `TELEGRAM_BOT_TOKEN` | Optional shared server Telegram fallback for per-user Telegram Studio configs |
 | `CRON_SECRET` | Bearer secret authorizing scheduled `/api/push/dispatch` and `/api/telegram/dispatch` runs |
-| `TELEGRAM_OWNER_EMAIL` | Optional server-side owner email identifier for owner-scoped dispatch jobs |
+| `TELEGRAM_OWNER_EMAIL` | Optional server-side owner identifier for owner-scoped dispatch jobs |
 
-### Supabase Migrations
 Apply SQL migrations in order from [supabase/migrations/](supabase/migrations/):
-- `0001_tracker_data.sql` – `0007_merge_tracker_records.sql`: Per-user synced `tracker_data`, atomic record merges, and private/allowlisted Share drops storage (`drops` bucket).
-- `0008_routine_push.sql`: Web Push subscriptions & routine dispatch state.
-- `0011_health_connect.sql`, `0013_health_connect_lifecycle.sql`, `0018_health_connect_expanded_types.sql`, `0019_health_connect_nutrition.sql`: Paired health devices, read-only health metrics, nutrition calorie records, and idempotent tombstones.
-- `0015_telegram_delivery_state.sql`, `0016_career_workflow_records.sql`, `0017_share_multi_image.sql`.
-- `0020_user_telegram.sql`: Per-user Telegram Studio settings (`user_telegram_settings`) with RLS policies.
+
+| Migrations | Provide |
+|---|---|
+| `0001` – `0007` | Per-user synced `tracker_data`, atomic record merges, private allowlisted Share drops (`drops` bucket) |
+| `0008_routine_push.sql` | Web Push subscriptions & routine dispatch state |
+| `0011`, `0013`, `0018`, `0019` (health connect) | Paired devices, read-only health metrics, nutrition calorie records, idempotent tombstones |
+| `0015_telegram_delivery_state.sql` | Telegram dispatch ledger fencing |
+| `0016`, `0017` | Career workflow records; multi-image Share drops |
+| `0020_user_telegram.sql` | Per-user Telegram Studio settings (`user_telegram_settings`) with RLS policies |
 
 ---
 
@@ -94,8 +104,8 @@ Apply SQL migrations in order from [supabase/migrations/](supabase/migrations/):
 
 ```bash
 pnpm install
-pnpm dev                        # Start local Next.js dev server on http://localhost:3000
-pnpm lint                       # ESLint 9 check (0 errors / 0 warnings policy)
+pnpm dev                        # Local Next.js server on http://localhost:3000
+pnpm lint                       # ESLint 9 (0 errors / 0 warnings policy)
 pnpm exec tsc --noEmit          # Strict TypeScript check
 pnpm build                      # Production build
 ```
@@ -106,13 +116,25 @@ pnpm test:personal-access       # Auth, host isolation, Health Connect ownership
 pnpm test:nova                  # Timetable, Health Connect types, widget feed, Telegram templates, Web Push
 pnpm test:telegram              # Dispatch, ledger fencing, status endpoints
 pnpm test:sync                  # Offline-first merge, gzip history, backup/restore
-pnpm test:share                 # Share drops validation & media upload helpers
-pnpm pretest:e2e && pnpm test:e2e  # Build local-mode bundle & run Playwright E2E suite
-pnpm companions:package         # Build/refresh downloadable packages in public/downloads/
+pnpm pretest:e2e && pnpm test:e2e  # Build local-mode bundle & run the Playwright E2E suite
+pnpm companions:package         # Build/refresh companion packages into the gitignored public/downloads/
 ```
 
-### Optional Developer Companion Builds
-End users download packages directly from `/health?view=connections`; contributors building from source use:
+### Publishing a companion release
+
+1. Bump `VERSION` in [scripts/package-companions.mjs](scripts/package-companions.mjs) and `COMPANION_RELEASE_TAG` + `COMPANION_VERSION` (+ package sizes/sha256) in [src/lib/companion-downloads.ts](src/lib/companion-downloads.ts).
+2. Optionally sanity-check locally: `pnpm companions:package` (writes the gitignored `public/downloads/`).
+3. Commit, push, then tag and push the tag:
+
+```bash
+git tag companion-v0.3.0 && git push origin companion-v0.3.0
+```
+
+CI then rebuilds the APK + iOS packages and attaches them to the GitHub Release; all in-app and README links update automatically because they resolve from [`src/lib/companion-downloads.ts`](src/lib/companion-downloads.ts).
+
+### Contributor source builds
+End users always install from [GitHub Releases](https://github.com/CVamsi27/portfolio/releases). Contributors building from source: see [android/health-sync/README.md](android/health-sync/README.md) and [ios/NovaCompanion/README.md](ios/NovaCompanion/README.md).
+
 ```bash
 cd android/health-sync
 ./gradlew testDebugUnitTest assembleRelease lintDebug

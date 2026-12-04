@@ -189,8 +189,6 @@ test("public portfolio hosts block personal static assets, service worker, and m
       "/images/motivation/germany-berlin.webp",
       "/icons/nova.svg",
       "/icons/icon-192.png",
-      "/downloads/nova-companion-android.apk",
-      "/downloads/nova-iphone.mobileconfig",
       "/sw.js",
     ]) {
       const response = await proxy(request(path, host));
@@ -216,11 +214,8 @@ test("personal host serves robots.txt without forcing a login redirect", async (
   assert.equal(response.headers.get("x-middleware-next"), "1");
 });
 
-test("companion downloads require verified personal auth and pass when signed in", async () => {
-  for (const path of [
-    "/downloads/nova-companion-android.apk",
-    "/downloads/nova-iphone.mobileconfig",
-  ]) {
+test("unknown non-exempt personal paths still require verified auth", async () => {
+  for (const path of ["/settings/unknown", "/health/legacy"]) {
     const anon = await proxy(request(path, "personal.buildora.work"));
     assert.equal(anon.status, 307);
     assert.equal(

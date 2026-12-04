@@ -11,9 +11,11 @@ A multi-user SwiftUI starter for **NOVA (`personal.buildora.work`)** providing:
 
 Downloadable iOS packages are served directly inside **`https://personal.buildora.work/health?view=connections`**:
 
-- **Install iPhone App Profile** — [`../../public/downloads/nova-iphone.mobileconfig`](../../public/downloads/nova-iphone.mobileconfig): one-tap full-screen Home Screen app installation enabling iOS 16.4+ native Web Push notifications (also linked in **Settings → Native Notifications**).
-- **Apple Health Sync Shortcut** — [`../../public/downloads/nova-apple-health-sync.shortcut`](../../public/downloads/nova-apple-health-sync.shortcut): signed Apple Shortcut pre-configured for `/api/health-connect/sync` with your one-time bearer token from **Health → Connections → Generate iPhone Sync Token** (no terminal or Xcode required).
-- **Downloadable SwiftUI + HealthKit Source Archive** — [`../../public/downloads/nova-ios-companion.zip`](../../public/downloads/nova-ios-companion.zip): packaged archive of `NovaCompanion` for native HealthKit + WidgetKit builds.
+- **Install iPhone App Profile** — [`nova-iphone.mobileconfig`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-iphone.mobileconfig): one-tap full-screen Home Screen app installation enabling iOS 16.4+ native Web Push notifications (also linked in **Settings → Native Notifications**).
+- **Apple Health Sync Shortcut** — [`nova-apple-health-sync.shortcut`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-apple-health-sync.shortcut): signed Apple Shortcut pre-configured for `/api/health-connect/sync` with your one-time bearer token from **Health → Connections → Generate iPhone Sync Token** (no terminal or Xcode required).
+- **Downloadable SwiftUI + HealthKit Source Archive** — [`nova-ios-companion.zip`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-ios-companion.zip): packaged archive of `NovaCompanion` for native HealthKit + WidgetKit builds.
+
+> All packages are published as [GitHub Release](https://github.com/CVamsi27/portfolio/releases) assets — the in-app links and this repository's docs point there, and no binaries live in git.
 
 > **Why isn't there a raw `.ipa` file?** iOS Safari cannot sideload unsigned `.ipa` binaries outside the App Store or TestFlight, so `.mobileconfig` handles one-tap Home Screen app installation + Web Push while Apple Health sync runs via the signed Shortcut or downloadable SwiftUI archive.
 

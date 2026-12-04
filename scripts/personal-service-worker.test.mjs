@@ -131,7 +131,7 @@ test("notificationclick opens safe same-origin route and ignores unsafe targets"
   ]);
 });
 
-test("service worker never intercepts companion package downloads", async () => {
+test("service worker passes cross-origin companion package downloads straight to the network", async () => {
   for (const host of ["localhost", "personal.buildora.work"]) {
     const instance = worker(host);
     let result;
@@ -139,7 +139,7 @@ test("service worker never intercepts companion package downloads", async () => 
       request: {
         method: "GET",
         mode: "no-cors",
-        url: `https://${host}/downloads/nova-companion-android.apk`,
+        url: "https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-companion-android.apk",
         headers: new Headers(),
       },
       respondWith: (promise) => {

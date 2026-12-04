@@ -48,7 +48,6 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
           "/workout-tracking",
           "/intermittent-fasting",
           "/weight-loss",
-          "/downloads/",
           "/images/motivation/",
         ],
       },

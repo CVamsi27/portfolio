@@ -55,3 +55,6 @@ supabase/.temp/
 
 # release gate backups (production data, never commit)
 /artifacts/release/
+
+# companion package build output (published as GitHub Release assets)
+/public/downloads/
