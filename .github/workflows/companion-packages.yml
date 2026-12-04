@@ -28,8 +28,9 @@ jobs:
 
       - uses: android-actions/setup-android@v3
         with:
-          # Accept licenses so Gradle can auto-install missing platforms;
-          # the `tools` package no longer exists and breaks sdkmanager.
+          # The action's default package list includes the retired `tools`
+          # package, which fails sdkmanager — request only what Gradle needs.
+          packages: platform-tools
           accept-android-sdk-licenses: true
 
       - name: Test, lint, and build Android companion APK
