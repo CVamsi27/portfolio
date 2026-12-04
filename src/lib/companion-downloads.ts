@@ -36,8 +36,8 @@ export const COMPANION_PACKAGES: {
   androidApk: {
     filename: "nova-companion-android.apk",
     href: `${RELEASE_ASSET_BASE}/nova-companion-android.apk`,
-    bytes: 5131527,
-    sha256: "be85e3d9ea1cfcc05c3030c2fe22c4032e39fcfb9221c0f2ba3eed8312a371dc",
+    bytes: 5147911,
+    sha256: "1c2a37e30ef588814c95e3062212acf2fb0957f7b61b57bc294e16d606032883",
     available: true,
     buildVariant: "release",
   },
@@ -60,7 +60,7 @@ export const COMPANION_PACKAGES: {
     filename: "nova-ios-companion.zip",
     href: `${RELEASE_ASSET_BASE}/nova-ios-companion.zip`,
     bytes: 14539,
-    sha256: "17a456e1db1cf149f1507d3a184d20b0753ce90eb8809c9b45d225bd6102b072",
+    sha256: "b763f8877cf9939a4c7dd60c13b51284eb18827db6a3a79e1ca077f6e8620766",
     available: true,
   },
 };
