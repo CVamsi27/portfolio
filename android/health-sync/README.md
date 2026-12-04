@@ -1,8 +1,15 @@
 # NOVA Android Companion & Home Screen Widget Suite
 
-Read-only Google Health Connect companion, live changing timetable & link widgets, 2pm/6pm/9pm meal logging reminders, and personal goals/motivation machine for `personal.buildora.work`.
+Read-only Google Health Connect companion, live changing timetable & link widgets, 2pm/6pm/9pm meal logging reminders, and personal goals/motivation machine for `personal.buildora.work` — built with **Jetpack Compose + Material 3** (`ui/` package): animated tab transitions, springy pills & counters, shimmer sync skeletons, and an in-app self-updater.
 
 Uses Android Keystore AES-GCM for the random 32-byte device credential (no Google passwords, website session tokens, or Health Connect write permissions). Android backup is disabled.
+
+## Automatic Updates
+
+The app ships with a self-updater (`update/` package):
+
+- On launch (throttled to once per day) and via WorkManager, NOVA queries the newest `companion-v*` tag on [GitHub Releases](https://github.com/CVamsi27/portfolio/releases) and semver-compares it with the installed build.
+- When a newer release exists, an update card appears (Setup tab + a banner on Today) with a download progress bar; one tap hands the downloaded APK to the system installer via `FileProvider` (Android's "install unknown apps" flow is handled).
 
 ## Home Screen Widgets
 
@@ -23,7 +30,7 @@ Pin any widget in one tap from the **Today** tab inside the app, or long-press y
 
 Install NOVA directly on any Android 9+ phone without running Gradle or ADB:
 
-1. Open **`https://personal.buildora.work/health?view=connections`** on your phone (or download the APK directly from [GitHub Releases](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-companion-android.apk)).
+1. Open **`https://personal.buildora.work/health?view=connections`** on your phone (or download the APK directly from [GitHub Releases](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.3.0/nova-companion-android.apk)).
 2. Tap **Download Android APK** and open the downloaded APK file to install **NOVA**.
 3. Grant **Health Connect** read permissions (including Nutrition), pair with your expiring 16-character code, tap **Sync now**, and pin the widgets on your home screen.
 

@@ -11,8 +11,8 @@
  * `COMPANION_VERSION`) together, then push the matching tag.
  */
 export const GITHUB_REPO = "CVamsi27/portfolio";
-export const COMPANION_RELEASE_TAG = "companion-v0.2.0";
-export const COMPANION_VERSION = "0.2.0";
+export const COMPANION_RELEASE_TAG = "companion-v0.3.0";
+export const COMPANION_VERSION = "0.3.0";
 
 export const COMPANION_RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;
 const RELEASE_ASSET_BASE = `https://github.com/${GITHUB_REPO}/releases/download/${COMPANION_RELEASE_TAG}`;
@@ -36,8 +36,8 @@ export const COMPANION_PACKAGES: {
   androidApk: {
     filename: "nova-companion-android.apk",
     href: `${RELEASE_ASSET_BASE}/nova-companion-android.apk`,
-    bytes: 3234090,
-    sha256: "d540acd3fa8257db5cb2c94758be1a3f8a8e918eb08c55258af0fd38b01d5553",
+    bytes: 5131527,
+    sha256: "6b9495982359bd19727504b935cd0bdfda2aa303419a213221112bbc4d6a77b6",
     available: true,
     buildVariant: "release",
   },
@@ -51,16 +51,16 @@ export const COMPANION_PACKAGES: {
   iphoneShortcut: {
     filename: "nova-apple-health-sync.shortcut",
     href: `${RELEASE_ASSET_BASE}/nova-apple-health-sync.shortcut`,
-    bytes: 22466,
-    sha256: "0728d4c8624a30cc9cd81e762b278f913f9e0df53a7e8e1959849eba062846bd",
+    bytes: 22467,
+    sha256: "8f989ceed2382bc309b54f885c9a94beec395a43debf321964bf6e11b3f0d056",
     available: true,
     signed: true,
   },
   iosCompanionZip: {
     filename: "nova-ios-companion.zip",
     href: `${RELEASE_ASSET_BASE}/nova-ios-companion.zip`,
-    bytes: 14084,
-    sha256: "1b3d4f2f49a4e759c3ca53d2e39a4aa42fc3b8a36939b18fd9d7411b7cb43c1e",
+    bytes: 14539,
+    sha256: "17a456e1db1cf149f1507d3a184d20b0753ce90eb8809c9b45d225bd6102b072",
     available: true,
   },
 };

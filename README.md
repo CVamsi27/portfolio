@@ -1,7 +1,7 @@
 # NOVA — Personal Execution OS & Editorial Portfolio
 
 [![CI](https://github.com/CVamsi27/portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/CVamsi27/portfolio/actions/workflows/ci.yml)
-![Companion release](https://img.shields.io/badge/companion-v0.2.0-18181b?logo=github&label=release)
+![Companion release](https://img.shields.io/badge/companion-v0.3.0-18181b?logo=github&label=release)
 
 One Next.js 16 + TypeScript codebase serving two strictly separated experiences by request host ([src/proxy.ts](src/proxy.ts)), with native Android and iOS companions that turn any phone into a **personal goals, reminders & motivation machine**:
 
@@ -24,10 +24,10 @@ Every companion package is published as a **[GitHub Release](https://github.com/
 
 | Platform | Download | What you get |
 |---|---|---|
-| **Android 9+** | [`nova-companion-android.apk`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-companion-android.apk) · 3.1 MB | Read-only Health Connect sync, home-screen widget suite (live timetable + links, steps & calories vs budget, motivation), and 2 PM / 6 PM / 9 PM meal reminders. |
-| **iPhone / iPad** | [`nova-iphone.mobileconfig`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-iphone.mobileconfig) · 11 KB | Installs NOVA as a full-screen Home Screen app with iOS 16.4+ native Web Push. |
-| **iPhone Apple Health** | [`nova-apple-health-sync.shortcut`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-apple-health-sync.shortcut) · 22 KB | Signed Shortcut that pushes Apple Health metrics to `/api/health-connect/sync` with a one-time bearer token. |
-| **iPhone SwiftUI (Xcode)** | [`nova-ios-companion.zip`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.2.0/nova-ios-companion.zip) · 14 KB | SwiftUI + HealthKit + WidgetKit source bundle ([ios/NovaCompanion/](ios/NovaCompanion/)). |
+| **Android 9+** | [`nova-companion-android.apk`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.3.0/nova-companion-android.apk) · 5.1 MB | Full Jetpack Compose + Material 3 app with animated screens, read-only Health Connect sync, home-screen widget suite (live timetable + links, steps & calories vs budget, motivation), 2 PM / 6 PM / 9 PM meal reminders, and **in-app auto-updates** from GitHub Releases. |
+| **iPhone / iPad** | [`nova-iphone.mobileconfig`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.3.0/nova-iphone.mobileconfig) · 11 KB | Installs NOVA as a full-screen Home Screen app with iOS 16.4+ native Web Push. |
+| **iPhone Apple Health** | [`nova-apple-health-sync.shortcut`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.3.0/nova-apple-health-sync.shortcut) · 22 KB | Signed Shortcut that pushes Apple Health metrics to `/api/health-connect/sync` with a one-time bearer token. |
+| **iPhone SwiftUI (Xcode)** | [`nova-ios-companion.zip`](https://github.com/CVamsi27/portfolio/releases/download/companion-v0.3.0/nova-ios-companion.zip) · 14 KB | SwiftUI + HealthKit + WidgetKit source bundle ([ios/NovaCompanion/](ios/NovaCompanion/)). |
 
 > **Apple iOS note:** Safari cannot sideload raw `.ipa` installers outside the App Store or TestFlight, so the `.mobileconfig` profile installs the full-screen PWA + native Web Push directly, while Apple Health syncs via the signed Shortcut or the SwiftUI bundle.
 
