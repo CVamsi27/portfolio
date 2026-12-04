@@ -19,13 +19,25 @@ android {
         buildConfig = true
     }
     signingConfigs {
-        val keystorePath = System.getenv("KEYSTORE_PATH")
-        if (!keystorePath.isNullOrBlank() && file(keystorePath).exists()) {
+        // Stable signing identity for auto-updates: CI runners generate a
+        // fresh debug keystore per run, which would break every upgrade
+        // install ("App not installed"). Preference: KEYSTORE_PATH env ->
+        // committed nova-release.keystore -> debug fallback.
+        val envKeystore = System.getenv("KEYSTORE_PATH")
+        val stableKeystore = file("nova-release.keystore")
+        if (!envKeystore.isNullOrBlank() && file(envKeystore).exists()) {
             create("release") {
-                storeFile = file(keystorePath)
+                storeFile = file(envKeystore)
                 storePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
                 keyAlias = System.getenv("KEY_ALIAS") ?: ""
                 keyPassword = System.getenv("KEY_PASSWORD") ?: ""
+            }
+        } else if (stableKeystore.exists()) {
+            create("release") {
+                storeFile = stableKeystore
+                storePassword = "nova-companion-signing"
+                keyAlias = "nova"
+                keyPassword = "nova-companion-signing"
             }
         }
     }
