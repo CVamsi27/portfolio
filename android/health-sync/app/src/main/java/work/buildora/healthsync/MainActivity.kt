@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.health.connect.client.PermissionController
 import work.buildora.healthsync.reminders.NotificationHelper
@@ -45,6 +46,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw the shell under the system bars (modern immersive look) and
+        // let Compose insets keep content clear of the camera cutout.
+        enableEdgeToEdge()
         secrets = DeviceSecrets(this)
         store = WidgetStateStore(this)
 

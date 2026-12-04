@@ -2,7 +2,6 @@ package work.buildora.healthsync.ui.screens
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.Crossfade
@@ -33,6 +32,7 @@ import work.buildora.healthsync.ui.components.AnimatedProgressBar
 import work.buildora.healthsync.ui.components.KeyValueRow
 import work.buildora.healthsync.ui.components.NovaCard
 import work.buildora.healthsync.ui.components.PillButton
+import work.buildora.healthsync.ui.components.RingStat
 import work.buildora.healthsync.ui.components.SectionLabel
 
 private val TAB_TODAY = 0
@@ -106,30 +106,33 @@ fun TodayScreen(state: NovaAppState) {
         // 2. Health & Calorie Budget Summary Card
         item {
             val cal = model.calorieBudgetState
-            val animatedSteps by animateIntAsState(
-                targetValue = model.steps,
-                animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy),
-                label = "todaySteps",
-            )
             NovaCard {
                 SectionLabel("HEALTH & CALORIE BUDGET", NovaColors.Emerald)
-                Text(
-                    text = "Steps: $animatedSteps / ${model.stepGoal}   ·   " +
-                        "Food: ${cal.consumedKcal} / ${cal.effectiveBudgetKcal} kcal",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = NovaColors.TextPrimary,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                Text(
-                    text = if (cal.isOverBudget) {
-                        "Over calorie budget by ${-cal.remainingKcal} kcal"
-                    } else {
-                        "${cal.remainingKcal} kcal remaining today"
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (cal.isOverBudget) NovaColors.Red else NovaColors.Amber,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+                Row(
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                ) {
+                    RingStat(
+                        label = "STEPS",
+                        value = model.steps,
+                        target = model.stepGoal,
+                        color = NovaColors.Teal,
+                    )
+                    RingStat(
+                        label = "FOOD KCAL",
+                        value = cal.consumedKcal,
+                        target = cal.effectiveBudgetKcal,
+                        color = if (cal.isOverBudget) NovaColors.Red else NovaColors.Amber,
+                        sublabel = if (cal.isOverBudget) {
+                            "+${-cal.remainingKcal} over"
+                        } else {
+                            "${cal.remainingKcal} left"
+                        },
+                    )
+                }
                 val mealSummary =
                     cal.meals.joinToString("  ·  ") { meal ->
                         val icon = when (meal.status) {
@@ -144,7 +147,7 @@ fun TodayScreen(state: NovaAppState) {
                     text = mealSummary,
                     style = MaterialTheme.typography.bodySmall,
                     color = NovaColors.TextSecondary,
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
                 Row(modifier = Modifier.padding(top = 8.dp)) {
                     PillButton(label = "Open Food App", color = NovaColors.Amber) {

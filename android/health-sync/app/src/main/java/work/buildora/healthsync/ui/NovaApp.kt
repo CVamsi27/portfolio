@@ -15,16 +15,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,6 +60,7 @@ private val TABS = listOf(
 )
 
 /** App shell: header, animated status banner, tab bar, animated tab bodies. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NovaApp(state: NovaAppState) {
     if (state.showMotivationDialog) {
@@ -70,24 +76,28 @@ fun NovaApp(state: NovaAppState) {
         modifier = Modifier
             .fillMaxSize()
             .background(NovaColors.Shell)
+            // Edge-to-edge is enabled in the activity: keep every screen's
+            // content clear of the status bar, camera cutout, and nav bar
+            // while the shell background still paints under them.
+            .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 16.dp),
     ) {
-        Spacer(Modifier.padding(top = 14.dp))
+        Spacer(Modifier.padding(top = 10.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
+                    text = greeting(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = NovaColors.TextSecondary,
+                )
+                Text(
                     text = "NOVA",
                     style = MaterialTheme.typography.headlineMedium,
                     color = NovaColors.Teal,
                     fontWeight = FontWeight.Black,
-                )
-                Text(
-                    text = "Timetable · Health Connect · Goals & Boost",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NovaColors.TextSecondary,
                 )
             }
             PillButton(
@@ -120,22 +130,30 @@ fun NovaApp(state: NovaAppState) {
 
         TabBar(state)
 
-        AnimatedContent(
-            targetState = state.activeTab,
-            transitionSpec = {
-                val direction = if (targetState > initialState) 1 else -1
-                (slideInHorizontally(tween(260)) { direction * it / 3 } + fadeIn(tween(260))) togetherWith
-                    (slideOutHorizontally(tween(200)) { -direction * it / 3 } + fadeOut(tween(160)))
-            },
-            label = "novaTabContent",
+        // Drag down anywhere to sync: Health Connect reads, cloud sync,
+        // widget refresh, and the dashboard model all re-run.
+        PullToRefreshBox(
+            isRefreshing = state.busy,
+            onRefresh = { state.syncAll() },
             modifier = Modifier.weight(1f),
-        ) { tab ->
-            when (tab) {
-                0 -> TodayScreen(state)
-                1 -> ScheduleScreen(state)
-                2 -> HealthScreen(state)
-                3 -> GoalsScreen(state)
-                else -> SetupScreen(state)
+        ) {
+            AnimatedContent(
+                targetState = state.activeTab,
+                transitionSpec = {
+                    val direction = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(tween(260)) { direction * it / 3 } + fadeIn(tween(260))) togetherWith
+                        (slideOutHorizontally(tween(200)) { -direction * it / 3 } + fadeOut(tween(160)))
+                },
+                label = "novaTabContent",
+                modifier = Modifier.fillMaxSize(),
+            ) { tab ->
+                when (tab) {
+                    0 -> TodayScreen(state)
+                    1 -> ScheduleScreen(state)
+                    2 -> HealthScreen(state)
+                    3 -> GoalsScreen(state)
+                    else -> SetupScreen(state)
+                }
             }
         }
     }
@@ -182,4 +200,18 @@ fun BusyStrip(visible: Boolean) {
     AnimatedVisibility(visible = visible) {
         AnimatedProgressBar(percent = 100f, color = NovaColors.Teal.copy(alpha = 0.5f), height = 2.dp)
     }
+}
+
+/** Time-aware greeting for the shell header. */
+private fun greeting(): String {
+    val hour = java.time.LocalTime.now().hour
+    val day = java.time.LocalDate.now().dayOfWeek
+        .getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.US)
+    val part = when (hour) {
+        in 5..11 -> "Good morning"
+        in 12..16 -> "Good afternoon"
+        in 17..21 -> "Good evening"
+        else -> "Late night focus"
+    }
+    return "$part · $day"
 }

@@ -34,6 +34,7 @@ import work.buildora.healthsync.ui.NovaColors
 import work.buildora.healthsync.ui.components.AnimatedProgressBar
 import work.buildora.healthsync.ui.components.NovaCard
 import work.buildora.healthsync.ui.components.PillButton
+import work.buildora.healthsync.ui.components.RingStat
 import work.buildora.healthsync.ui.components.SectionLabel
 import work.buildora.healthsync.ui.components.ShimmerBox
 import work.buildora.healthsync.ui.dialogs.FoodAppPickerDialog
@@ -71,16 +72,40 @@ fun HealthScreen(state: NovaAppState) {
         item {
             NovaCard(active = true) {
                 SectionLabel("CALORIES CONSUMED VS BUDGET", NovaColors.Amber)
-                Text(
-                    text = "${cal.consumedKcal} / ${cal.effectiveBudgetKcal} kcal",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = NovaColors.TextPrimary,
-                    fontWeight = FontWeight.Black,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+                Row(
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                ) {
+                    RingStat(
+                        label = "FOOD KCAL",
+                        value = cal.consumedKcal,
+                        target = cal.effectiveBudgetKcal,
+                        color = if (cal.isOverBudget) NovaColors.Red else NovaColors.Amber,
+                        sublabel = if (cal.isOverBudget) {
+                            "+${-cal.remainingKcal} over"
+                        } else {
+                            "${cal.remainingKcal} left"
+                        },
+                    )
+                    RingStat(
+                        label = "STEPS",
+                        value = model.steps,
+                        target = model.stepGoal,
+                        color = NovaColors.Teal,
+                        sublabel = "of ${model.stepGoal}",
+                    )
+                }
                 Text(
                     text = if (cal.isOverBudget) {
-                        "Over budget by ${-cal.remainingKcal} kcal"
+                        "Over budget by ${-cal.remainingKcal} kcal" +
+                            if (state.store.includeActiveBurnInBudget) {
+                                " · includes ${cal.activeBurnKcal} active burn"
+                            } else {
+                                ""
+                            }
                     } else {
                         "${cal.remainingKcal} kcal left today" +
                             if (state.store.includeActiveBurnInBudget) {
@@ -91,16 +116,9 @@ fun HealthScreen(state: NovaAppState) {
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (cal.isOverBudget) NovaColors.Red else NovaColors.Emerald,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-                AnimatedProgressBar(
-                    percent = cal.progressPercent.toFloat(),
-                    color = NovaColors.Amber,
-                    height = 9.dp,
-                    modifier = Modifier.padding(top = 8.dp),
+                    modifier = Modifier.padding(top = 6.dp),
                 )
                 val vitalsLine = listOfNotNull(
-                    "Steps ${model.steps}/${model.stepGoal}",
                     "Active ${model.activeCalories} kcal",
                     model.sleepMinutes?.let { "Sleep ${it / 60}h ${it % 60}m" },
                     model.weightKg?.let { String.format(Locale.US, "Weight %.1f kg", it) },
