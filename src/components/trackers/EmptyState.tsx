@@ -25,7 +25,7 @@ export default function EmptyState({
     <div
       className={appearance === "plain"
         ? "py-4"
-        : "flex flex-col items-center rounded-2xl border border-dashed border-border/60 px-6 py-10 text-center"}
+        : "nova-rise flex flex-col items-center rounded-2xl border border-dashed border-border/60 px-6 py-10 text-center"}
     >
       {appearance === "framed" && Icon && (
         <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted">

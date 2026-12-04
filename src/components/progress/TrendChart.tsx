@@ -166,6 +166,8 @@ export default function TrendChart({
     pt.value === null ? null : { x: x(idx), y: y(pt.value) },
   );
   const { linePaths, areaPaths } = buildSmoothSegments(coords, bottom);
+  // Remounts paths (and replays their draw animation) when the range changes.
+  const rangeKey = `${clean.length}:${clean[0]?.date ?? ""}:${clean[clean.length - 1]?.date ?? ""}`;
 
   const yTicks = [min, min + (max - min) * 0.33, min + (max - min) * 0.67, max];
   const avgY = y(stats.avg);
@@ -365,20 +367,27 @@ export default function TrendChart({
           {/* Smooth area fills under continuous spline segments */}
           {!bars &&
             areaPaths.map((d, idx) => (
-              <path key={`a-${idx}`} d={d} fill={`url(#area-${gradId})`} />
+              <path
+                key={`a-${idx}-${rangeKey}`}
+                d={d}
+                fill={`url(#area-${gradId})`}
+                className="nova-chart-area"
+              />
             ))}
 
           {/* Smooth Bezier curves */}
           {!bars &&
             linePaths.map((d, idx) => (
               <path
-                key={`l-${idx}`}
+                key={`l-${idx}-${rangeKey}`}
                 d={d}
                 fill="none"
                 stroke="var(--color-primary)"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                pathLength={1}
+                className="nova-chart-line"
               />
             ))}
 
@@ -432,7 +441,7 @@ export default function TrendChart({
                     rx={Math.min(5, barWidth / 2)}
                     fill={`url(#bar-${gradId})`}
                     opacity={activeIndex === null || isActive ? 1 : 0.42}
-                    className="transition-opacity duration-150"
+                    className="nova-chart-bar transition-opacity duration-150"
                   >
                     <title>
                       {point.date}: {round(point.value)} {unit}

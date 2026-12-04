@@ -25,7 +25,7 @@ export default function RequireAuth({
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 pt-8 sm:px-6">
-        <div className="animate-pulse rounded-xl border border-border/60 bg-card p-8 text-sm text-muted-foreground">
+        <div className="nova-skeleton animate-pulse rounded-xl border border-border/60 bg-card p-8 text-sm text-muted-foreground">
           Checking sign-in…
         </div>
       </div>

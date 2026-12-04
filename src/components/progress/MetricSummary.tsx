@@ -6,6 +6,7 @@ import {
   type ProgressMetric,
 } from "@/lib/progress-presentation";
 import { metricFor } from "@/lib/user-prefs";
+import { useCountUp } from "@/lib/use-count-up";
 import PageSummary from "@/components/trackers/PageSummary";
 
 /**
@@ -30,6 +31,9 @@ export default function MetricSummary({
   const recorded = points.filter(
     (point) => point.value !== null && point.value !== 0,
   );
+  const latestValue = recorded.length ? (recorded[recorded.length - 1].value as number) : 0;
+  // Hook must run before any early return so render order stays stable.
+  const animatedValue = useCountUp(latestValue);
   if (recorded.length === 0) return null;
   const point = recorded[recorded.length - 1];
   const value = point.value as number;
@@ -48,7 +52,7 @@ export default function MetricSummary({
   const shownUnit = value === 1 ? (SINGULAR[unit] ?? unit) : unit;
   const reading =
     metric === "weight"
-      ? `${value.toFixed(1)} ${shownUnit}`
-      : `${value} ${shownUnit}`;
+      ? `${animatedValue.toFixed(1)} ${shownUnit}`
+      : `${Math.round(animatedValue)} ${shownUnit}`;
   return <PageSummary parts={[reading, context ?? point.date]} className={className} />;
 }
