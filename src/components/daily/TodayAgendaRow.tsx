@@ -17,6 +17,7 @@ export default function TodayAgendaRow({
   status,
   outcome,
   evidenceStatus,
+  live = false,
   children,
 }: {
   row: AgendaItem;
@@ -24,6 +25,8 @@ export default function TodayAgendaRow({
   status: string;
   outcome?: string;
   evidenceStatus?: "planned" | "saved" | "verified";
+  /** True while this block is happening right now on today's agenda. */
+  live?: boolean;
   children: ReactNode;
 }) {
   const formatTime = (at: number) =>
@@ -34,7 +37,7 @@ export default function TodayAgendaRow({
       timeZone,
     }).format(at);
   return (
-    <li className="nova-agenda-row">
+    <li className="nova-agenda-row" data-live={live || undefined}>
       <div className="nova-agenda-time">
         <time dateTime={new Date(row.at).toISOString()}>
           {formatTime(row.at)}

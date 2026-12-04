@@ -697,6 +697,7 @@ function ReadyDailyWorkspace({ planning }: { planning: boolean }) {
               : undefined
           }
           status={agendaStatus(row, date, today, now)}
+          live={date === today && row.id === current?.id}
         >
           {content}
         </TodayAgendaRow>

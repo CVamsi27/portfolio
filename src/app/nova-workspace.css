@@ -355,3 +355,171 @@
     .weekly-review-groups, .weekly-review-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 }
+
+/* ==========================================================================
+   NOVA workspace UX polish — live-now agenda highlight, reveal animations,
+   CTA shine, week-strip feedback, entrance stagger, nav transitions.
+   Presentation only; reduced motion disables everything below.
+   ========================================================================== */
+.nova-agenda-row[data-live] .nova-agenda-marker {
+  color: var(--color-primary);
+  fill: var(--color-primary);
+  animation: nova-marker-pulse 2.2s var(--nova-ease-out, ease-out) infinite;
+}
+@keyframes nova-marker-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, var(--color-primary) 45%, transparent),
+      0 0 0 0 color-mix(in srgb, var(--color-primary) 25%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--color-primary) 18%, transparent),
+      0 0 0 10px color-mix(in srgb, var(--color-primary) 6%, transparent);
+  }
+}
+.nova-agenda-row[data-live] .nova-agenda-details {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-primary) 7%, transparent),
+    color-mix(in srgb, var(--color-primary) 2%, transparent) 70%,
+    transparent
+  );
+  border-left: 2px solid var(--color-primary);
+  border-radius: 0 12px 12px 0;
+  padding-left: 8px;
+  margin-left: -10px;
+}
+.nova-agenda-row[data-live] .nova-agenda-time time::after {
+  content: "NOW";
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  vertical-align: 2px;
+}
+.nova-agenda-row[data-live] .nova-agenda-label strong {
+  color: color-mix(in srgb, var(--color-primary) 55%, var(--color-foreground));
+}
+
+/* Accordion reveal for agenda details */
+.nova-agenda-details[open] > .nova-agenda-expanded {
+  animation: nova-details-in 260ms var(--nova-ease-out, ease-out);
+}
+@keyframes nova-details-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Week strip: smooth selection + tap feedback */
+.nova-week-strip button {
+  transition:
+    background-color var(--nova-dur-fast, 150ms) linear,
+    border-color var(--nova-dur-fast, 150ms) linear,
+    color var(--nova-dur-fast, 150ms) linear,
+    transform 120ms var(--nova-ease-out, ease-out);
+}
+.nova-week-strip button:active {
+  transform: scale(0.94);
+}
+
+/* Primary CTA shine sweep on hover */
+.nova-primary-action {
+  position: relative;
+  overflow: hidden;
+  transition:
+    opacity var(--nova-dur-fast, 150ms) linear,
+    transform var(--nova-dur-fast, 150ms) var(--nova-ease-out, ease-out),
+    box-shadow var(--nova-dur-med, 300ms) var(--nova-ease-out, ease-out);
+}
+.nova-primary-action::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-18deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 22%),
+    transparent
+  );
+  transition: transform 650ms var(--nova-ease-out, ease-out);
+  pointer-events: none;
+}
+.nova-primary-action:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--color-primary) 55%, transparent);
+}
+.nova-primary-action:hover::after {
+  transform: translateX(120%) skewX(-18deg);
+}
+.nova-primary-action:active {
+  transform: scale(0.97);
+}
+
+/* Next-up card & setup card entrance */
+.nova-next-card,
+.nova-setup-card {
+  animation: nova-rise var(--nova-dur-med, 300ms) var(--nova-ease-out, ease-out) both;
+}
+.nova-today .daily-agenda-layout {
+  animation: nova-rise var(--nova-dur-page, 340ms) var(--nova-ease-out, ease-out) both;
+  animation-delay: 60ms;
+}
+
+/* Nav rail links: smooth active/hover state changes */
+.tracker-surface .dossier-rail-link {
+  transition:
+    background-color var(--nova-dur-fast, 150ms) linear,
+    color var(--nova-dur-fast, 150ms) linear,
+    border-color var(--nova-dur-fast, 150ms) linear;
+}
+
+/* Next card CTA gets the same press physics */
+.nova-next-cta {
+  transition:
+    background-color var(--nova-dur-fast, 150ms) linear,
+    transform 120ms var(--nova-ease-out, ease-out);
+}
+.nova-next-cta:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nova-agenda-row[data-live] .nova-agenda-marker {
+    animation: none;
+  }
+  .nova-agenda-details[open] > .nova-agenda-expanded,
+  .nova-next-card,
+  .nova-setup-card,
+  .nova-today .daily-agenda-layout {
+    animation: none;
+  }
+  .nova-primary-action::after {
+    display: none;
+  }
+  .nova-primary-action,
+  .nova-week-strip button,
+  .nova-next-cta,
+  .tracker-surface .dossier-rail-link {
+    transition: none;
+  }
+  .nova-primary-action:hover,
+  .nova-primary-action:active,
+  .nova-week-strip button:active,
+  .nova-next-cta:active {
+    transform: none;
+  }
+}
