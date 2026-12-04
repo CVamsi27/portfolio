@@ -130,7 +130,7 @@ pnpm companions:package         # Build/refresh companion packages into the giti
 git tag companion-v0.3.0 && git push origin companion-v0.3.0
 ```
 
-CI then rebuilds the APK + iOS packages and attaches them to the GitHub Release; all in-app and README links update automatically because they resolve from [`src/lib/companion-downloads.ts`](src/lib/companion-downloads.ts).
+CI then rebuilds the APK + iOS packages and attaches them to the GitHub Release; all in-app and README links update automatically because they resolve from [`src/lib/companion-downloads.ts`](src/lib/companion-downloads.ts). Two release-day notes: the Apple Health `.shortcut` can only be signed on macOS, so CI skips it — attach your locally signed copy when creating the release; and CI builds differ byte-wise from local ones, so after the release lands, sync the `sha256` constants from the release's `manifest.json`.
 
 ### Contributor source builds
 End users always install from [GitHub Releases](https://github.com/CVamsi27/portfolio/releases). Contributors building from source: see [android/health-sync/README.md](android/health-sync/README.md) and [ios/NovaCompanion/README.md](ios/NovaCompanion/README.md).
