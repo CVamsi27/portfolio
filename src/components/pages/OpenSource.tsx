@@ -21,6 +21,37 @@ interface RepoItem {
 
 const REPOSITORIES: RepoItem[] = [
   {
+    id: "hookledger",
+    name: "HookLedger",
+    repo: "CVamsi27/hookledger",
+    description:
+      "Self-hosted billing webhook ledger, WebSocket localhost replay tunnel, scheduled entitlement drift auditor, and DLQ alert monitor for Stripe, Razorpay, LemonSqueezy, and Paddle.",
+    highlights: [
+      "Raw-byte HMAC signature verification before JSON parsing with 24h dual-secret rotation",
+      "Monotonic provider-timestamp ordering + paginated Provider API sync (`paid_missing_access`, `canceled_retains_access`, `plan_mismatch`)",
+      "Zero-dependency RFC-6455 WebSocket CLI tunnel (`hookledger listen`), bulk DLQ replay, and Slack/Discord/Webhook/Email alerts",
+      "Single Docker container backed by `node:sqlite` WAL with PostgreSQL `FORCE ROW LEVEL SECURITY` migrations",
+    ],
+    metrics: "v1.0.2 · MIT · WebSockets · Postgres RLS",
+    tech: ["TypeScript", "Node.js", "Hono", "React", "SQLite", "PostgreSQL"],
+    githubUrl: "https://github.com/CVamsi27/hookledger",
+  },
+  {
+    id: "checkoutguard",
+    name: "CheckoutGuard",
+    repo: "CVamsi27/checkoutguard",
+    description:
+      "Synthetic revenue-path and checkout monitor running pooled Playwright audits across desktop and mobile viewports with embedded checkout probes and flap-protected alerts.",
+    highlights: [
+      "6 deterministic checks (0–100): availability, console/network errors, desktop/mobile CTA occlusion, pricing visibility, and checkout handshake",
+      "Detects Stripe Embedded, LemonSqueezy overlays, Razorpay modals, and Turnstile/reCAPTCHA anti-bot gates",
+      "2-strike flap protection, AES-256-GCM encrypted Slack/Discord/Telegram/Email/HMAC alerts, and DNS/redirect SSRF hardening",
+    ],
+    metrics: "Playwright · 6-Check Audit · SSRF Guard",
+    tech: ["TypeScript", "Playwright", "Hono", "React", "SQLite", "PostgreSQL"],
+    githubUrl: "https://github.com/CVamsi27/checkoutguard",
+  },
+  {
     id: "rls-rehearsal",
     name: "RLS Rehearsal",
     repo: "CVamsi27/rls-rehearsal",

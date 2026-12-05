@@ -3,6 +3,8 @@ import WorkspaceViews from "@/components/daily/WorkspaceViews";
 import { useWorkspaceView } from "@/lib/use-workspace-view";
 
 import { useEffect, useMemo, useState } from "react";
+import { useLocalDayKey } from "@/lib/use-local-day";
+import { useHydrated } from "@/lib/use-hydrated";
 import Link from "next/link";
 import ActionMenu from "@/components/trackers/ActionMenu";
 import CompletionToggle from "@/components/trackers/CompletionToggle";
@@ -127,7 +129,8 @@ export default function GoalPage() {
     null,
   );
 
-  const today = dateKey();
+  const hydrated = useHydrated();
+  const today = useLocalDayKey();
   const weekOf = useMemo(() => {
     const day = new Date();
     day.setHours(0, 0, 0, 0);
@@ -335,6 +338,26 @@ export default function GoalPage() {
       "Last week’s commitment was closed without completion.",
     );
   };
+
+  // Date-derived labels need the device clock; mirror DailyWorkspace's
+  // first-paint status line (see the todo page for the same pattern).
+  if (!hydrated) {
+    return (
+      <RequireAuth>
+        <PersonalShell
+          icon="flag"
+          title="Goals"
+          subtitle={null}
+          breadcrumb={
+            <ChapterBreadcrumb href="/plan" label="Plan" current="Goals" />
+          }
+          badge={<SyncBadge status={status} />}
+        >
+          <p role="status">Loading your goals…</p>
+        </PersonalShell>
+      </RequireAuth>
+    );
+  }
 
   return (
     <RequireAuth>

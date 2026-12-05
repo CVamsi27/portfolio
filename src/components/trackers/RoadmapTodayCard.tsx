@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSyncedStorage } from "@/lib/use-synced-storage";
 import { useAuth } from "@/lib/auth-store";
+import { useLocalDayKey } from "@/lib/use-local-day";
 import { isOwnerEmail } from "@/lib/personal-access";
 import {
   incomeFirstPersonalSchedule,
@@ -133,12 +134,13 @@ export default function RoadmapTodayCard() {
   const { value: completedChapters } = useSyncedStorage<
     ExtendedCompletedChapter[]
   >("study:completed_chapters", []);
+  const localToday = useLocalDayKey();
   const today =
     aligned !== undefined
       ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(
           new Date(),
         )
-      : dateKey();
+      : localToday;
   const [studyCockpitOpen, setStudyCockpitOpen] = useState(false);
   const [revisionGateOpen, setRevisionGateOpen] = useState(false);
   const [breakLoungeOpen, setBreakLoungeOpen] = useState(false);

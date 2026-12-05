@@ -41,6 +41,13 @@ export async function generateMetadata({
         },
       ],
     },
+    twitter: {
+      card: "summary_large_image" as const,
+      creator: "@Vamsikrishna99C",
+      title: `${study.title} — Case Study`,
+      description: study.summary,
+      images: [PORTFOLIO_BRAND.ogImagePath],
+    },
   };
 }
 

@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-/** Mirrors the ten projects in `const.ts`, in case-study order. */
+/** Mirrors the twelve projects in `const.ts`, in case-study order. */
 const SLUGS = [
   "docita",
+  "hookledger",
+  "checkoutguard",
   "rls-rehearsal",
   "retryglass",
   "developer-pain-lab",

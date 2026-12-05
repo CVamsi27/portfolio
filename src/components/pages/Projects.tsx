@@ -43,6 +43,27 @@ const PROJECT_EXTRAS: Record<
       "Shared Zod contracts, runtime validation and TanStack Query server state",
     ],
   },
+  HookLedger: {
+    category: "platforms",
+    categoryLabel: "Billing & Webhooks",
+    metrics: "v1.0.2 · MIT · WS Tunnel",
+    highlights: [
+      "Raw-byte HMAC signature verification (Stripe, Razorpay, LemonSqueezy, Paddle) prior to JSON parsing with 24h dual-secret rotation",
+      "Monotonic provider-timestamp ledger, paginated direct Provider API sync, and scheduled entitlement drift audits",
+      "Zero-dependency RFC-6455 WebSocket localhost tunnel (`hookledger listen`), bulk DLQ replay, and Slack/Discord/Webhook/Email alerts",
+      "Single Docker container backed by `node:sqlite` WAL with PostgreSQL `FORCE ROW LEVEL SECURITY` migrations (001–003)",
+    ],
+  },
+  CheckoutGuard: {
+    category: "platforms",
+    categoryLabel: "Revenue Reliability",
+    metrics: "Playwright · 6-Check Audit",
+    highlights: [
+      "Pooled headless Chromium audits across Desktop (1280×800) and Mobile (390×844) scoring availability, console/network errors, pricing, and unoccluded CTAs",
+      "Post-click checkout handshake probes detecting Stripe Embedded, LemonSqueezy overlays, Razorpay modals, and Turnstile/reCAPTCHA anti-bot gates",
+      "2-strike flap protection with cooldowns, AES-256-GCM encrypted Slack/Discord/Telegram/Email/HMAC alerts, and DNS/redirect SSRF hardening",
+    ],
+  },
   "RLS Rehearsal": {
     category: "platforms",
     categoryLabel: "Security & Isolation",
@@ -507,7 +528,7 @@ const Projects = () => {
           </div>
         )}
 
-        {/* 10-Row Open Editorial Index */}
+        {/* Open Editorial Index */}
         {filteredProjects.length === 0 ? (
           <div className="border-y border-[var(--portfolio-rule)] py-14 text-center">
             <p className="font-display text-2xl font-light text-[var(--portfolio-ink)]">
@@ -658,7 +679,7 @@ const Projects = () => {
                                 <ExternalLink className="h-3.5 w-3.5" />
                               </a>
                             </>
-                          ) : (
+                          ) : project.URL ? (
                             <a
                               href={project.URL}
                               target="_blank"
@@ -670,7 +691,7 @@ const Projects = () => {
                               />
                               <span>View on GitHub</span>
                             </a>
-                          )}
+                          ) : null}
 
                           {project.gitLink &&
                           !project.URL.includes("github.com") ? (

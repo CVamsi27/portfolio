@@ -83,6 +83,22 @@ export const PROJECTS: Projects[] = [
     URL: "https://docita.work",
   },
   {
+    title: "HookLedger",
+    description:
+      "Self-hosted billing webhook ledger, WebSocket localhost replay tunnel, scheduled entitlement drift auditor, and DLQ alert monitor for Stripe, Razorpay, LemonSqueezy, and Paddle",
+    tech: "TypeScript, Node.js, Hono, React, SQLite, PostgreSQL, Docker, WebSockets",
+    gitLink: "https://github.com/CVamsi27/hookledger",
+    URL: "",
+  },
+  {
+    title: "CheckoutGuard",
+    description:
+      "Synthetic revenue-path and checkout flow monitor auditing desktop/mobile CTAs, pricing visibility, embedded checkout handoffs, and multi-channel alerts with 2-strike flap protection",
+    tech: "TypeScript, Playwright, Hono, React, Node.js, SQLite, PostgreSQL",
+    gitLink: "https://github.com/CVamsi27/checkoutguard",
+    URL: "",
+  },
+  {
     title: "RLS Rehearsal",
     description: "Executable PostgreSQL tenant-isolation harness, CLI, and GitHub Action with a control pass that disables RLS to prove the assertion catches leaks",
     tech: "TypeScript, PostgreSQL, Row-Level Security, NestJS, CLI, GitHub Actions, Docker",

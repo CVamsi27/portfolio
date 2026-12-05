@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
-import { CONTACT_EMAIL, NAME_TRANSLATIONS } from "@/lib/const";
+import { CONTACT_EMAIL, NAME_TRANSLATIONS, PROJECTS } from "@/lib/const";
 import {
   ArrowUpRight,
   Check,
@@ -31,9 +31,9 @@ const STATS = [
   },
   {
     index: "03",
-    value: "10",
+    value: String(PROJECTS.length),
     label: "Indexed Systems",
-    subtext: "Case studies, RLS harnesses, and crash-point probes",
+    subtext: "Case studies, billing auditors, RLS harnesses, and crash probes",
   },
   {
     index: "04",

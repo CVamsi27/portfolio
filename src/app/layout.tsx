@@ -119,6 +119,7 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image" as const,
+      ...(isTracker ? {} : { creator: "@Vamsikrishna99C" }),
       title: isTracker ? `${TRACKER_BRAND.name} | Personal Operating System` : PORTFOLIO_BRAND.title,
       description: brand.description,
       images: [isTracker ? "/icons/icon-512.png" : PORTFOLIO_BRAND.ogImagePath],

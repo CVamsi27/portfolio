@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useLocalDayKey } from "@/lib/use-local-day";
+import { useHydrated } from "@/lib/use-hydrated";
 import PersonalShell from "@/components/trackers/PersonalShell";
 import FocusScene from "@/components/motivation/FocusScene";
 import Modal from "@/components/trackers/Modal";
@@ -22,6 +24,9 @@ import { goalEncouragement } from "@/lib/goal-motivation";
 import ProgressBar from "@/components/charts/ProgressBar";
 
 export default function MotivationPage() {
+  // The rotating quote is seeded from the device day, which the server cannot
+  // know — first paint renders a status line (DailyWorkspace pattern).
+  const hydrated = useHydrated();
   useMigrateGoal();
   const { user } = useAuth();
   const isOwner = isOwnerEmail(user?.email);
@@ -47,7 +52,7 @@ export default function MotivationPage() {
     ...encouragement.reminders,
     ...(custom ?? []).map((item) => item.text),
   ];
-  const seed = Array.from(dateKey()).reduce(
+  const seed = Array.from(useLocalDayKey()).reduce(
     (sum, char) => sum + char.charCodeAt(0),
     0,
   );
@@ -89,6 +94,21 @@ export default function MotivationPage() {
   const showGermanyGallery = isOwner;
   const hasCustomGoal =
     Boolean(prefs.goalTitle.trim()) || prefs.goalCategory !== "general";
+
+  if (!hydrated) {
+    return (
+      <RequireAuth>
+        <PersonalShell
+          icon="flame"
+          title="Motivation"
+          eyebrow="Your purpose"
+          subtitle={null}
+        >
+          <p role="status">Loading your motivation deck…</p>
+        </PersonalShell>
+      </RequireAuth>
+    );
+  }
 
   return (
     <RequireAuth>

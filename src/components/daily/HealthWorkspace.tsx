@@ -21,6 +21,7 @@ import { useNow } from "@/lib/tracker-store";
 import { useNutrition } from "@/lib/nutrition-store";
 import { nutritionTargetsForDate } from "@/lib/nutrition-program";
 import { zonedDate } from "@/lib/routine-reminders";
+import { useHydrated } from "@/lib/use-hydrated";
 import { displayWeight } from "@/lib/health";
 import { calendarZone, validDay } from "@/lib/day-plan";
 import { useHealthConnectSummary } from "@/lib/use-health-connect-summary";
@@ -49,7 +50,10 @@ export default function HealthWorkspace() {
   const router = useRouter();
   const { prefs, setPrefs } = useUserPrefs();
   const now = useNow(30000);
-  const today = zonedDate(now, calendarZone(prefs.timeZone));
+  // Hydration-stable "today": server render and first paint agree on the
+  // canonical UTC day, then the device zone takes over after mount.
+  const hydrated = useHydrated();
+  const today = zonedDate(now, hydrated ? calendarZone(prefs.timeZone) : "UTC");
   const date = validDay(params.get("date")) ? params.get("date")! : today;
   const rawView = params.get("view") ?? "today";
   const view =

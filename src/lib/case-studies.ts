@@ -6,7 +6,7 @@ import {
 } from "@/lib/architecture-patterns";
 
 /**
- * Case studies for the seven portfolio projects. Every claim is assembled from
+ * Case studies for the twelve portfolio projects. Every claim is assembled from
  * sources that already exist on the site — `const.ts` project copy, the
  * architecture showcase, the open-source repository cards and the experience
  * record — and deliberately avoids inventing metrics or outcomes.
@@ -84,6 +84,80 @@ export const CASE_STUDIES: CaseStudy[] = [
       "observer-sse",
       "state-machine",
       "distributed-lock",
+    ],
+  },
+  {
+    slug: "hookledger",
+    project: "HookLedger",
+    title: "HookLedger",
+    category: "Billing Webhooks & Drift Auditing",
+    role: "Author & maintainer — ledger, WS tunnel, reconciler and CLI",
+    period: "2026",
+    summary:
+      "Self-hosted billing webhook ledger, zero-dependency WebSocket localhost replay tunnel, scheduled entitlement drift auditor, and DLQ alert monitor for Stripe, Razorpay, LemonSqueezy, and Paddle.",
+    problem: [
+      "Billing webhooks fail silently during deploys, signature rotations, or transient 5xx responses, leaving paying customers locked out (paid_missing_access) or canceled accounts retaining access (canceled_retains_access).",
+      "Hosted webhook proxies generally forward opaque JSON payloads without verifying provider raw-byte signatures before parsing, ordering events by provider timestamp, or reconciling your database's live entitlements.",
+    ],
+    approach: [
+      "Verify raw-byte HMAC signatures (Stripe-Signature, X-Razorpay-Signature, X-Signature, Paddle-Signature, X-HookLedger-Signature) with timingSafeEqual prior to JSON parsing, supporting 24h dual-secret rotation.",
+      "Deduplicate atomically on ingestion, return 202 Accepted immediately, order ledger reduction monotonically by provider_created_at, and support paginated direct Provider API sync (Stripe, Razorpay, LemonSqueezy).",
+      "Add a zero-dependency RFC-6455 WebSocket CLI tunnel (`hookledger listen`) for NAT-friendly localhost replay, bulk DLQ replay (up to 500 events), and encrypted Slack, Discord, HMAC Webhook, and Email alerts.",
+      "Run out of the box in a single Docker container backed by node:sqlite WAL, alongside PostgreSQL FORCE ROW LEVEL SECURITY migrations (001–003) and strict SSRF egress validation.",
+    ],
+    architecture: [
+      "Raw-byte HMAC signature gate and 202 Accepted idempotent ingestion queue with circuit breaker & DLQ",
+      "Monotonic provider-timestamp state reducer + read-only `/api/entitlements-snapshot` diff reconciler",
+      "Zero-dependency RFC-6455 WebSocket localhost tunnel (`ws_tunnel` delivery channel) and scheduled drift/DLQ alerts",
+      "AES-256-GCM envelope-encrypted secrets, SHA-256 `hl_key_...` API keys, RBAC, and PostgreSQL FORCE RLS DDL",
+    ],
+    verification:
+      "Verified locally via `npm run typecheck`, `npm test`, `npm run build`, and realistic billing incident fixtures in the v1.0.2 MIT release. It targets self-hosted engineering teams; third-party production adoption metrics are not claimed here.",
+    patternIds: ["transactional-outbox", "rls-abac", "observer-sse"],
+    references: [
+      {
+        label: "HookLedger on GitHub",
+        url: "https://github.com/CVamsi27/hookledger",
+      },
+      {
+        label: "Idempotency & Retry Deep Dive",
+        url: "https://study.buildora.work/30-architecture/30.3-infra-patterns/02-failure-and-recovery/30.3.2.06-idempotency-retry-deep-dive",
+      },
+    ],
+  },
+  {
+    slug: "checkoutguard",
+    project: "CheckoutGuard",
+    title: "CheckoutGuard",
+    category: "Synthetic Revenue Monitoring",
+    role: "Author & maintainer — Playwright auditor, alert dispatcher and SSRF guard",
+    period: "2026",
+    summary:
+      "Synthetic revenue-path and checkout flow monitor auditing desktop and mobile CTAs, pricing visibility, embedded checkout handoffs, and multi-channel alerts with 2-strike flap protection.",
+    problem: [
+      "Standard uptime pings return HTTP 200 even when a pricing page throws client-side JS errors, a full-screen consent or chat widget covers the mobile checkout button, or a Stripe/Razorpay checkout handoff silently breaks.",
+      "Naively alerting on single transient browser blips creates noisy false positives, while running arbitrary user-configured URLs through Playwright creates SSRF exposure.",
+    ],
+    approach: [
+      "Execute pooled headless Chromium audits across Desktop (1280x800) and Mobile (390x844) scoring six deterministic checks (0–100): page availability, console/network health, desktop CTA, mobile CTA occlusion, pricing visibility, and checkout handshake.",
+      "Follow same-tab redirects, popups, and embedded overlays (Stripe Embedded, LemonSqueezy overlay, Razorpay modal) while surfacing Turnstile and reCAPTCHA anti-bot gates as explicit diagnostics.",
+      "Stream real-time audit steps over SSE, apply 2-strike flap protection with configurable cooldowns and recovery alerts, encrypt Slack/Discord/Telegram/Email/HMAC webhook channels with AES-256-GCM, and capture failing .zip Playwright traces.",
+      "Enforce pre-navigation DNS validation plus Playwright request/redirect interception blocking private, loopback, CGNAT, link-local, and IMDS targets when ALLOW_LOCALHOST_TARGETS is disabled.",
+    ],
+    architecture: [
+      "Bounded Chromium BrowserPool with context isolation, automatic recycling every 100 runs, and linked 20s AbortController timeouts",
+      "6-check deterministic scoring engine + post-click embedded checkout and anti-bot DOM/iframe probes",
+      "Async 202 queue with SSE progress streaming, 2-strike flap evaluator, and encrypted multi-channel alerts",
+      "Magic-link workspace auth, CSRF Origin checks, DNS/redirect SSRF defense, and PostgreSQL FORCE RLS migration DDL",
+    ],
+    verification:
+      "Verified deterministically across the built-in `/demo/*` healthy, broken, embedded checkout, and anti-bot targets, SSRF interceptors, and local SQLite persistence; external customer production adoption is unvalidated.",
+    patternIds: ["rls-abac", "observer-sse"],
+    references: [
+      {
+        label: "CheckoutGuard on GitHub",
+        url: "https://github.com/CVamsi27/checkoutguard",
+      },
     ],
   },
   {

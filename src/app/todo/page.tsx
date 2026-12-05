@@ -29,6 +29,8 @@ import {
   calculateStreak,
   dateKey,
 } from "@/lib/trackers";
+import { useLocalDayKey } from "@/lib/use-local-day";
+import { useHydrated } from "@/lib/use-hydrated";
 import {
   useMigrateTodos,
   useTodos,
@@ -105,8 +107,9 @@ export default function TodoPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
 
-  const today = dateKey();
-  const tomorrow = tomorrowKey();
+  const hydrated = useHydrated();
+  const today = useLocalDayKey();
+  const tomorrow = useLocalDayKey(1);
 
   const overdueTasks = useMemo(
     () => safe.filter((t) => t.date < today && !t.done),
@@ -411,6 +414,27 @@ export default function TodoPage() {
       ))}
     </ul>
   );
+
+  // Date-derived labels need the device clock, which the server cannot know.
+  // Mirror DailyWorkspace: first paint renders a status line, the workspace
+  // mounts with the device day after hydration.
+  if (!hydrated) {
+    return (
+      <RequireAuth>
+        <PersonalShell
+          icon="todo"
+          title="Tasks"
+          subtitle={null}
+          breadcrumb={
+            <ChapterBreadcrumb href="/plan" label="Plan" current="Tasks" />
+          }
+          badge={<SyncBadge status={status} />}
+        >
+          <p role="status">Loading your tasks…</p>
+        </PersonalShell>
+      </RequireAuth>
+    );
+  }
 
   return (
     <RequireAuth>

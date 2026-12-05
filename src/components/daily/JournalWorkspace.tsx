@@ -3,7 +3,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
 import { useJournal } from "@/lib/tracker-store";
-import { dateKey } from "@/lib/trackers";
+import { useLocalDayKey } from "@/lib/use-local-day";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { safeReturn } from "./CaptureWorkspace";
@@ -11,10 +11,12 @@ import { validDay } from "@/lib/day-plan";
 export default function JournalWorkspace() {
   const params = useSearchParams();
   const store = useJournal();
-  const [date, setDate] = useState(() => {
+  const localDay = useLocalDayKey();
+  const [date, setDate] = useState<string | null>(() => {
     const value = params.get("date");
-    return validDay(value) ? value : dateKey();
+    return validDay(value) ? value : null;
   });
+  const activeDate = date ?? localDay;
   const [draft, setDraft] = useState<{
     win: string;
     learned: string;
@@ -22,7 +24,7 @@ export default function JournalWorkspace() {
   } | null>(null);
   const [message, setMessage] = useState("");
   const value = draft ??
-    store.value[date] ?? { win: "", learned: "", focus: "" };
+    store.value[activeDate] ?? { win: "", learned: "", focus: "" };
   return (
     <section className="workspace-panel">
       <div className="workspace-heading">
@@ -42,7 +44,7 @@ export default function JournalWorkspace() {
         Date
         <Input
           type="date"
-          value={date}
+          value={activeDate}
           onChange={(e) => {
             if (validDay(e.target.value)) {
               if (draft && !window.confirm("Discard the unsaved reflection?"))
@@ -75,7 +77,7 @@ export default function JournalWorkspace() {
         onClick={() => {
           store.setValue((p) => ({
             ...p,
-            [date]: { ...value, updatedAt: Date.now() },
+            [activeDate]: { ...value, updatedAt: Date.now() },
           }));
           setDraft(null);
           setMessage("Reflection saved on this device.");

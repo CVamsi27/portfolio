@@ -8,7 +8,8 @@ test.describe("public personal portfolio", () => {
       page.getByRole("link", { name: /Vamsi Krishna portfolio/i }),
     ).toBeVisible();
     await expect(page.getByRole("heading", { name: /Selected work/i })).toBeVisible();
-    await expect(page.locator("[data-project-index]")).toHaveCount(10);
+    await expect(page.locator("[data-project-index]")).toHaveCount(12);
+    await expect(page.locator('[data-project-index] a[href=""]')).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText("Buildora");
     await expect(page.locator("body")).not.toContainText("NOVA//OS");
   });
@@ -75,11 +76,11 @@ test.describe("public personal portfolio", () => {
     // docs/ui-ux-review.md).
     expect(height).toBeLessThanOrEqual(13_500);
 
-    // Ten indexed work cards (7 core + 3 engineering proof repos); each detail list sits behind a disclosure.
-    await expect(page.locator("[data-project-index]")).toHaveCount(10);
+    // Twelve indexed work cards (core + engineering proof & monitoring repos); each detail list sits behind a disclosure.
+    await expect(page.locator("[data-project-index]")).toHaveCount(12);
     await expect(
       page.locator("[data-project-index] details[data-project-details]"),
-    ).toHaveCount(10);
+    ).toHaveCount(12);
 
     // Architecture shows six curated patterns with the library link.
     await expect(page.locator("[data-pattern-card]")).toHaveCount(6);
@@ -92,7 +93,7 @@ test.describe("public personal portfolio", () => {
     await expect(page.locator("details[data-experience-history]")).toHaveCount(2);
 
     // Open source and ecosystem tracks share one section grid.
-    await expect(page.locator("#OpenSource [data-repo-card]")).toHaveCount(4);
+    await expect(page.locator("#OpenSource [data-repo-card]")).toHaveCount(6);
     await expect(page.locator("#OpenSource [data-ecosystem-track]")).toHaveCount(2);
 
     // Every chapter of the narrative still exists.
