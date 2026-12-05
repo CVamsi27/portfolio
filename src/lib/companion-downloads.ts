@@ -11,8 +11,8 @@
  * `COMPANION_VERSION`) together, then push the matching tag.
  */
 export const GITHUB_REPO = "CVamsi27/portfolio";
-export const COMPANION_RELEASE_TAG = "companion-v0.3.1";
-export const COMPANION_VERSION = "0.3.1";
+export const COMPANION_RELEASE_TAG = "companion-v0.3.2";
+export const COMPANION_VERSION = "0.3.2";
 
 export const COMPANION_RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;
 const RELEASE_ASSET_BASE = `https://github.com/${GITHUB_REPO}/releases/download/${COMPANION_RELEASE_TAG}`;

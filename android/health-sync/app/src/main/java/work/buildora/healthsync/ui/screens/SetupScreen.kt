@@ -14,7 +14,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -28,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import work.buildora.healthsync.HealthReader
@@ -42,32 +57,51 @@ import work.buildora.healthsync.ui.components.StatusDot
 import work.buildora.healthsync.ui.dialogs.ResetPairingDialog
 import work.buildora.healthsync.update.UpdateState
 
-/** Full-width tonal action button (legacy full-width Button equivalent). */
+/** Full-width tonal action with a leading icon — the modern Setup CTA. */
 @Composable
-private fun ActionButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Row(modifier = modifier.fillMaxWidth()) {
-        PillButton(label = label, color = NovaColors.Teal, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-            onClick()
-        }
+private fun ActionButton(
+    label: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.padding(end = 10.dp),
+        )
+        Text(label)
     }
 }
 
 @Composable
-private fun PermissionRow(ok: Boolean, label: String) {
+private fun PermissionRow(ok: Boolean, label: String, icon: ImageVector) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 6.dp),
+            .padding(top = 8.dp),
     ) {
-        StatusDot(color = if (ok) NovaColors.Emerald else NovaColors.Amber)
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (ok) NovaColors.Emerald else NovaColors.Amber,
+        )
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = NovaColors.TextPrimary.copy(alpha = 0.85f),
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 8.dp),
+                .padding(start = 10.dp),
         )
         StatChip(
             label = if (ok) "Granted" else "Needed",
@@ -159,20 +193,24 @@ fun SetupScreen(state: NovaAppState) {
             NovaCard(active = true) {
                 SectionLabel("PERMISSIONS & BACKGROUND SYNC")
                 Column(Modifier.padding(top = 6.dp)) {
-                    PermissionRow(coreOk, "Health Connect Core (Steps/Weight/Sleep)")
-                    PermissionRow(nutrOk, "Health Connect Nutrition (Food Calories)")
+                    PermissionRow(coreOk, "Health Connect Core (Steps/Weight/Sleep)", Icons.Outlined.FavoriteBorder)
+                    PermissionRow(nutrOk, "Health Connect Nutrition (Food Calories)", Icons.Outlined.Star)
                     PermissionRow(
                         bgOk,
                         if (bgSupported) "Background Health Read (auto widget sync)" else "Background Health Read (not supported on this Health Connect version)",
+                        Icons.Outlined.Lock,
                     )
-                    PermissionRow(notifOk, "Notifications (2p/6p/9p Meals)")
-                    PermissionRow(exactOk, "Exact Timetable Alarms")
+                    PermissionRow(notifOk, "Notifications (2p/6p/9p Meals)", Icons.Outlined.Notifications)
+                    PermissionRow(exactOk, "Exact Timetable Alarms", Icons.Outlined.Notifications)
                 }
                 Column(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.padding(top = 8.dp),
                 ) {
-                    ActionButton("Grant Health Connect permissions (incl. Nutrition)") {
+                    ActionButton(
+                        label = "Grant Health Connect permissions (incl. Nutrition)",
+                        icon = Icons.Outlined.CheckCircle,
+                    ) {
                         if (state.canRequestHealthPermissions()) {
                             state.requestHealthPermissions()
                         } else {
@@ -180,30 +218,35 @@ fun SetupScreen(state: NovaAppState) {
                         }
                     }
                     if (android.os.Build.VERSION.SDK_INT >= 33 && !notifOk) {
-                        ActionButton("Allow Meal & Timetable Notifications") {
-                            state.requestNotificationPermission()
-                        }
+                        ActionButton(
+                            label = "Allow Meal & Timetable Notifications",
+                            icon = Icons.Outlined.Notifications,
+                        ) { state.requestNotificationPermission() }
                     }
                     if (android.os.Build.VERSION.SDK_INT >= 31 && !exactOk) {
-                        ActionButton("Allow Exact Alarms (for 2pm/6pm/9pm & Timetable ticks)") {
-                            state.requestExactAlarms()
-                        }
+                        ActionButton(
+                            label = "Allow Exact Alarms (for 2pm/6pm/9pm & Timetable ticks)",
+                            icon = Icons.Outlined.Notifications,
+                        ) { state.requestExactAlarms() }
                     }
                 }
                 Column(Modifier.padding(top = 6.dp)) {
                     SetupToggle(
                         label = "Meal logging reminders (2pm Lunch, 6pm Snacks, 9pm Dinner)",
                         checked = state.store.mealRemindersEnabled,
+                        icon = Icons.Outlined.FavoriteBorder,
                         onToggle = { state.toggleMealReminders(it) },
                     )
                     SetupToggle(
                         label = "Timetable block transition notifications",
                         checked = state.store.timetableAlertsEnabled,
+                        icon = Icons.Outlined.Notifications,
                         onToggle = { state.toggleTimetableAlerts(it) },
                     )
                     SetupToggle(
                         label = "Morning & evening goal motivation nudges",
                         checked = state.store.motivationRemindersEnabled,
+                        icon = Icons.Outlined.Star,
                         onToggle = { state.toggleMotivationReminders(it) },
                     )
                 }
@@ -211,8 +254,14 @@ fun SetupScreen(state: NovaAppState) {
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.padding(top = 8.dp),
                 ) {
-                    ActionButton("Test 2pm Meal Notification Now") { state.testMealNotification() }
-                    ActionButton("Test Timetable Notification Now") { state.testTimetableNotification() }
+                    ActionButton(
+                        label = "Test 2pm Meal Notification Now",
+                        icon = Icons.Outlined.Notifications,
+                    ) { state.testMealNotification() }
+                    ActionButton(
+                        label = "Test Timetable Notification Now",
+                        icon = Icons.Outlined.DateRange,
+                    ) { state.testTimetableNotification() }
                 }
             }
         }
@@ -231,12 +280,24 @@ fun SetupScreen(state: NovaAppState) {
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.padding(top = 6.dp),
                 ) {
-                    ActionButton("Pair with NOVA", enabled = !state.busy) { state.pairWithNova() }
-                    ActionButton("Check connection", enabled = !state.busy) { state.checkConnection() }
-                    ActionButton("Sync now (Health + Widgets)", enabled = !state.busy) { state.syncNow() }
-                    ActionButton("Open NOVA Health → Connections") { state.openConnectionsPage() }
-                    ActionButton("Privacy and permissions") { state.openPrivacy() }
-                    ActionButton("Reset local pairing") { showResetDialog = true }
+                    ActionButton(label = "Pair with NOVA", icon = Icons.Outlined.Person, enabled = !state.busy) {
+                        state.pairWithNova()
+                    }
+                    ActionButton(label = "Check connection", icon = Icons.Outlined.CheckCircle, enabled = !state.busy) {
+                        state.checkConnection()
+                    }
+                    ActionButton(label = "Sync now (Health + Widgets)", icon = Icons.Outlined.Refresh, enabled = !state.busy) {
+                        state.syncNow()
+                    }
+                    ActionButton(label = "Open NOVA Health → Connections", icon = Icons.Outlined.Share) {
+                        state.openConnectionsPage()
+                    }
+                    ActionButton(label = "Privacy and permissions", icon = Icons.Outlined.Info) {
+                        state.openPrivacy()
+                    }
+                    ActionButton(label = "Reset local pairing", icon = Icons.Outlined.Delete) {
+                        showResetDialog = true
+                    }
                 }
             }
         }
@@ -271,18 +332,25 @@ fun SetupScreen(state: NovaAppState) {
 }
 
 @Composable
-private fun SetupToggle(label: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
+private fun SetupToggle(label: String, checked: Boolean, icon: ImageVector, onToggle: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 6.dp),
     ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = NovaColors.TextSecondary,
+        )
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
             color = NovaColors.TextPrimary,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 10.dp),
         )
         Switch(
             checked = checked,
@@ -395,6 +463,11 @@ private fun UpdateStateBlock(state: NovaAppState) {
                 PillButton(label = "Check for updates", color = NovaColors.Violet, enabled = !state.busy) {
                     state.checkForUpdate()
                 }
+                PillButton(
+                    label = "View releases ↗",
+                    color = NovaColors.TextSecondary,
+                    modifier = Modifier.padding(start = 8.dp),
+                ) { state.openReleasesPage() }
             }
         }
     }

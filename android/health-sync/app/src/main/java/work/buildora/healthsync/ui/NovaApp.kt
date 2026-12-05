@@ -24,6 +24,17 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -48,15 +59,16 @@ import work.buildora.healthsync.ui.screens.UpdateBanner
 
 private data class NovaTab(
     val label: String,
-    val glyph: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val selectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
 )
 
 private val TABS = listOf(
-    NovaTab("Today", "◉"),
-    NovaTab("Schedule", "▦"),
-    NovaTab("Health", "♥"),
-    NovaTab("Goals", "✦"),
-    NovaTab("Setup", "⚙"),
+    NovaTab("Today", Icons.Outlined.Home, Icons.Filled.Home),
+    NovaTab("Schedule", Icons.Outlined.DateRange, Icons.Filled.DateRange),
+    NovaTab("Health", Icons.Outlined.FavoriteBorder, Icons.Filled.Favorite),
+    NovaTab("Goals", Icons.Outlined.Star, Icons.Filled.Star),
+    NovaTab("Setup", Icons.Outlined.Settings, Icons.Filled.Settings),
 )
 
 /** App shell: header, animated status banner, tab bar, animated tab bodies. */
@@ -173,10 +185,10 @@ private fun TabBar(state: NovaAppState) {
                 onClick = { state.setTab(index) },
                 enabled = true,
                 icon = {
-                    Text(
-                        text = tab.glyph,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = if (selected) NovaColors.Teal else NovaColors.TextMuted,
+                    androidx.compose.material3.Icon(
+                        imageVector = if (selected) tab.selectedIcon else tab.icon,
+                        contentDescription = tab.label,
+                        tint = if (selected) NovaColors.Teal else NovaColors.TextMuted,
                     )
                 },
                 label = {

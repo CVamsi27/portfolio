@@ -590,9 +590,20 @@ class NovaAppState(
     /** Silent daily-throttled check on launch — only surfaces when an update exists. */
     fun autoCheckForUpdate() {
         scope.launch {
-            val release = UpdateChecker.checkLatest(activity, force = false) ?: return@launch
+            val release = runCatching {
+                UpdateChecker.checkLatest(activity, force = false)
+            }.getOrNull() ?: return@launch
             updateState = UpdateState.Available(release.version, release.sizeBytes, release.apkUrl)
         }
+    }
+
+    /** Guaranteed fallback: view all companion releases in the browser. */
+    fun openReleasesPage() {
+        activity.startActivity(
+            FoodAppRouter.safeHttpsIntent(
+                "https://github.com/CVamsi27/portfolio/releases",
+            ),
+        )
     }
 
     /** Manual "Check for updates" tap. */

@@ -1,11 +1,15 @@
 package work.buildora.healthsync.ui
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -108,12 +112,24 @@ private val NovaTypography = Typography(
     ),
 )
 
-/** Dark-first NOVA theme; light system theme still renders the dark brand shell. */
+/**
+ * NOVA theme. On Android 12+ (S), Material You dynamic color drives the
+ * system widgets (nav indicator, switches, dialogs) so the app feels native
+ * to the device; custom NOVA surfaces keep the brand teal-on-dark palette.
+ * Older devices always use the dark-first NOVA scheme.
+ */
 @Composable
 fun NovaTheme(content: @Composable () -> Unit) {
-    isSystemInDarkTheme() // observed for platform contrast, brand stays dark-first
+    val dark = isSystemInDarkTheme()
+    val scheme =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val context = LocalContext.current
+            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        } else {
+            NovaColorScheme
+        }
     MaterialTheme(
-        colorScheme = NovaColorScheme,
+        colorScheme = if (dark) scheme else NovaColorScheme,
         typography = NovaTypography,
         content = content,
     )

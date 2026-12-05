@@ -92,8 +92,9 @@ object UpdateChecker {
     }
 
     /**
-     * Returns the newer release when one exists. Unless [force], at most one
-     * network call is made per 24h; failures return null silently.
+     * Returns the newer release when one exists, or null when up to date.
+     * Unless [force], at most one network call is made per 24h. Errors
+     * propagate: a failed check must never look like "up to date".
      */
     suspend fun checkLatest(context: Context, force: Boolean = false): CompanionRelease? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -103,9 +104,11 @@ object UpdateChecker {
             val release = fetchLatest()
             prefs.edit().putLong(KEY_LAST_CHECK_AT, now).apply()
             release
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            // Remember the failed attempt so the next launch does not hammer
+            // a blocked network; the caller decides how to surface the error.
             prefs.edit().putLong(KEY_LAST_CHECK_AT, now).apply()
-            null
+            throw error
         }
     }
 
@@ -116,7 +119,11 @@ object UpdateChecker {
             connection.readTimeout = 10_000
             connection.setRequestProperty("Accept", "application/vnd.github+json")
             connection.setRequestProperty("User-Agent", "nova-companion/${BuildConfig.VERSION_NAME}")
-            if (connection.responseCode !in 200..299) return null
+            if (connection.responseCode !in 200..299) {
+                throw java.io.IOException(
+                    "GitHub returned HTTP ${connection.responseCode} while checking for updates.",
+                )
+            }
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             parseReleasesJson(body, BuildConfig.VERSION_NAME)
         } finally {
