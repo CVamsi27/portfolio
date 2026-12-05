@@ -68,13 +68,11 @@ test.describe("public personal portfolio", () => {
     const height = await page.evaluate(
       () => document.documentElement.scrollHeight,
     );
-    // Budget revised 2026-10-19 (owner direction): measured 10,817px on macOS
-    // and 11,152px on the ubuntu-latest CI runner after all content-preserving
-    // tightening, so the pin carries a margin for platform font metrics. The
-    // original "~8,000px" target implied -6,046px, but the plan's own listed
-    // moves measure -2,771px; deeper cuts would hide visible narrative (see
-    // docs/ui-ux-review.md).
-    expect(height).toBeLessThanOrEqual(13_500);
+    // Budget revised 2026-12-05 (owner direction): 13,463px on macOS with the
+    // 12-project overview; CI's wider Linux fonts exceed the old 13,500 pin,
+    // so the budget carries a ~5% platform-font margin over the macOS measure.
+    // Earlier revision (2026-10-19): 10,817px macOS / 11,152px CI.
+    expect(height).toBeLessThanOrEqual(14_000);
 
     // Twelve indexed work cards (core + engineering proof & monitoring repos); each detail list sits behind a disclosure.
     await expect(page.locator("[data-project-index]")).toHaveCount(12);

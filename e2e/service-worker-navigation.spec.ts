@@ -67,7 +67,8 @@ test("worker upgrade clears the old navigation cache without deleting tracker da
   await expect
     .poll(
       () => page.evaluate(() => navigator.serviceWorker.controller?.scriptURL),
-      { timeout: 20_000 },
+      // CI runners need headroom beyond the local ~2s activation/claim.
+      { timeout: 40_000 },
     )
     .toContain("/sw.js?upgrade-probe");
   await expect
